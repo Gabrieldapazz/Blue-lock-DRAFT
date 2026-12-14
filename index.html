@@ -1,0 +1,2993 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Montador de Times no Leilão — Liga Neo & Projeto Quimera</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Oswald', 'sans-serif'],
+          },
+          colors: {
+            void: '#090d16',
+            panel: '#111827',
+            stroke: '#1e293b',
+            neon: '#00e5ff',
+            emeraldLink: '#10b981',
+            goldLink: '#facc15',
+            chimera: '#a855f7',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(0, 229, 255, 0.1), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(250, 204, 21, 0.08), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.08), transparent 40%);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Oswald', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .pitch-bg {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(16, 185, 129, 0.065) 0px,
+          rgba(16, 185, 129, 0.065) 44px,
+          rgba(9, 13, 22, 0.28) 44px,
+          rgba(9, 13, 22, 0.28) 88px
+        ),
+        linear-gradient(180deg, #0b2923 0%, #091f20 50%, #07191d 100%);
+      box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .slot-node {
+      transform: translate(-50%, -50%);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .slot-node:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+      z-index: 30;
+    }
+
+    .card-drop-active {
+      border-color: #00e5ff !important;
+      background-color: rgba(0, 229, 255, 0.08) !important;
+      transform: scale(1.015);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- BARRA SUPERIOR DE NAVEGAÇÃO                               -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 border-b border-[#1e293b] bg-[#090d16]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00e5ff] via-blue-500 to-amber-400 flex items-center justify-center font-display font-bold text-[#090d16] text-lg tracking-wider shadow-lg shadow-cyan-500/20 shrink-0">
+            NEL
+          </div>
+          <div>
+            <h1 class="font-display text-xl sm:text-2xl font-bold tracking-wide text-white leading-none uppercase">
+              Montador de <span class="text-[#00e5ff]">Leilão</span> — Liga Neo
+            </h1>
+            <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
+              <span>Trava Estrita de Posição (Principal & Variada) • Teto ¥120M</span>
+              <span id="cloudStatusBadge" class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Local DB
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Abas + Botão Nuvem -->
+      <div class="flex items-center gap-2 w-full lg:w-auto">
+        <nav class="flex items-center gap-1.5 bg-[#111827] p-1 rounded-xl border border-[#1e293b] flex-1 lg:flex-none">
+          <button id="tabBtnBuilder" onclick="switchTab('builder')"
+            class="flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-[#00e5ff] text-[#090d16] shadow-md shadow-cyan-500/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Montar Time
+          </button>
+          <button id="tabBtnRoster" onclick="switchTab('roster')"
+            class="flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            Gerenciar Elenco (<span id="navRosterCount">51</span>)
+          </button>
+        </nav>
+
+        <button onclick="openFirebaseModal()" title="Sincronização Online (Firebase)"
+          class="px-3 py-2.5 rounded-xl bg-[#111827] hover:bg-slate-800 border border-[#1e293b] hover:border-[#00e5ff]/50 text-xs font-bold text-slate-200 transition flex items-center gap-1.5 shrink-0">
+          <span>☁️</span>
+          <span class="hidden sm:inline">Nuvem</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: MONTADOR DE TIME NO LEILÃO                         -->
+    <!-- ========================================================= -->
+    <section id="viewBuilder" class="space-y-5">
+
+      <!-- Painel de Orçamento, Formação e Carregamento de Clube -->
+      <div class="bg-[#111827] border border-[#1e293b] rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+
+          <!-- Orçamento + Moeda -->
+          <div class="lg:col-span-5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Orçamento do Leilão</label>
+              <div class="flex items-center gap-1 bg-[#090d16] p-0.5 rounded-lg border border-[#1e293b]">
+                <button onclick="setCurrency('¥')" data-curr="¥" class="curr-btn px-2 py-0.5 rounded text-xs font-extrabold transition">¥</button>
+                <button onclick="setCurrency('$')" data-curr="$" class="curr-btn px-2 py-0.5 rounded text-xs font-extrabold transition">$</button>
+                <button onclick="setCurrency('R$')" data-curr="R$" class="curr-btn px-2 py-0.5 rounded text-xs font-extrabold transition">R$</button>
+                <button onclick="setCurrency('€')" data-curr="€" class="curr-btn px-2 py-0.5 rounded text-xs font-extrabold transition">€</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <button onclick="setBudgetPreset(300)" data-budget="300"
+                class="budget-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-display font-bold border transition">
+                ¥300M
+              </button>
+              <button onclick="setBudgetPreset(600)" data-budget="600"
+                class="budget-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-display font-bold border transition">
+                ¥600M
+              </button>
+              <button onclick="setBudgetPreset(900)" data-budget="900"
+                class="budget-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-display font-bold border transition">
+                ¥900M
+              </button>
+              <div class="relative">
+                <input id="customBudgetInput" type="number" min="50" max="99999" step="10" placeholder="Custom"
+                  class="w-full h-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-2.5 py-2 text-xs sm:text-sm font-display font-bold text-white text-center placeholder-slate-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Formação Tática -->
+          <div class="lg:col-span-4 space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Formação Tática</label>
+            <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1.5">
+              <button onclick="setFormation('4-1-4-1')" data-form="4-1-4-1" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">4-1-4-1</button>
+              <button onclick="setFormation('4-3-3')" data-form="4-3-3" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">4-3-3</button>
+              <button onclick="setFormation('4-4-2')" data-form="4-4-2" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">4-4-2</button>
+              <button onclick="setFormation('4-2-3-1')" data-form="4-2-3-1" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">4-2-3-1</button>
+              <button onclick="setFormation('3-5-2')" data-form="3-5-2" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">3-5-2</button>
+              <button onclick="setFormation('3-4-3')" data-form="3-4-3" class="form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition">3-4-3</button>
+            </div>
+          </div>
+
+          <!-- Carregar Clube + Ações -->
+          <div class="lg:col-span-3 space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Carregar Clube / Ações</label>
+            <div class="flex items-center gap-2">
+              <select id="clubPresetSelect" onchange="loadClubPreset(this.value)"
+                class="flex-1 bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3 py-2 text-xs font-bold text-slate-200 cursor-pointer">
+                <option value="">Carregar Clube...</option>
+                <option value="Beserk Dortmund">🟡 Beserk Dortmund (11)</option>
+                <option value="Flamingo FC">🔴 Flamingo FC (11)</option>
+                <option value="Milan">⚫🔴 Milan (11)</option>
+                <option value="La Real">⚪ La Real (11)</option>
+              </select>
+              <button onclick="clearLineup()" title="Limpar Campo"
+                class="px-3 py-2 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 text-red-300 text-xs font-extrabold transition">
+                Limpar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Resumo em Tempo Real (5 Indicadores) -->
+        <div class="pt-3 border-t border-[#1e293b] grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Gasto Total</span>
+            <span id="statSpent" class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">¥0M</span>
+          </div>
+
+          <div id="statRemainingBox" class="bg-[#090d16] border border-[#1e293b] rounded-xl p-3 transition">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Sobra / Saldo</span>
+            <span id="statRemaining" class="font-display text-2xl sm:text-3xl font-bold text-emerald-400 leading-tight">¥600M</span>
+          </div>
+
+          <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Química</span>
+            <span id="statChem" class="font-display text-2xl sm:text-3xl font-bold text-[#00e5ff] leading-tight">0%</span>
+          </div>
+
+          <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Escalados</span>
+            <span id="statCount" class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">0 / 11</span>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 bg-[#090d16] border border-[#1e293b] rounded-xl p-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Função no Campo</span>
+            <span id="statPosBreakdown" class="font-display text-lg sm:text-xl font-bold text-emerald-300 leading-tight block mt-0.5">0★ Prin • 0🔄 Var</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campo Interativo + Painel Lateral -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Campo Tático -->
+        <div class="lg:col-span-8 bg-[#111827] border border-[#1e293b] rounded-2xl p-3 sm:p-5 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#1e293b]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#00e5ff]"></span>
+              <h2 class="font-display text-lg sm:text-xl font-bold text-white uppercase tracking-wide">
+                Escalação — Formação <span id="pitchFormationTitle" class="text-[#00e5ff]">4-1-4-1</span>
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openExportPngModal()"
+                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00e5ff] to-blue-500 hover:brightness-110 text-[#090d16] text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Gerar Imagem PNG
+              </button>
+              <button onclick="copyLineupText()"
+                class="px-3 py-2 rounded-xl bg-[#090d16] hover:bg-slate-800 border border-[#1e293b] text-slate-200 text-xs font-bold transition">
+                Copiar Texto
+              </button>
+            </div>
+          </div>
+
+          <div id="pitchSurface" class="relative w-full aspect-[3/4] sm:aspect-[4/4.5] max-h-[760px] rounded-2xl overflow-hidden pitch-bg border-2 border-[#10b981]/30 select-none">
+            <!-- Marcações do gramado -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 130" preserveAspectRatio="none">
+              <rect x="3" y="3" width="94" height="124" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <line x1="3" y1="65" x2="97" y2="65" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <circle cx="50" cy="65" r="12" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <circle cx="50" cy="65" r="0.9" fill="rgba(255,255,255,0.28)" />
+              <rect x="22" y="3" width="56" height="19" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <rect x="35" y="3" width="30" height="7" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <rect x="22" y="108" width="56" height="19" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+              <rect x="35" y="120" width="30" height="7" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" />
+            </svg>
+
+            <!-- Linhas de Química -->
+            <svg id="chemLinesSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+
+            <!-- Nós dos 11 Jogadores -->
+            <div id="pitchSlotsContainer" class="absolute inset-0 z-20"></div>
+          </div>
+        </div>
+
+        <!-- Painel Lateral: Regra de Posições, Hierarquia & Conexões -->
+        <div class="lg:col-span-4 space-y-4">
+
+          <!-- Card Informativo da Trava de Posições -->
+          <div class="bg-[#111827] border border-[#1e293b] rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-lg font-bold text-white uppercase tracking-wide">Regra de Posição Estrita</h3>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold uppercase">
+                100% Válido
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Cada vaga aceita <strong class="text-white">exclusivamente</strong> jogadores que tenham aquela função como <span class="text-emerald-300 font-bold">★ Principal</span> ou <span class="text-[#00e5ff] font-bold">🔄 Variada</span>. Jogadores sem a função ficam bloqueados (<span class="text-slate-300">🔒</span>).
+            </p>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+              <div class="bg-[#090d16] border border-emerald-500/30 rounded-xl p-2">
+                <span class="font-extrabold text-emerald-300 block">★ Posição Principal</span>
+                <span class="text-slate-400 text-[10px]">Função nativa do atleta</span>
+              </div>
+              <div class="bg-[#090d16] border border-indigo-400/30 rounded-xl p-2">
+                <span class="font-extrabold text-indigo-300 block">🔄 Posição Variada</span>
+                <span class="text-slate-400 text-[10px]">Versatilidade tática válida</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Destaque New Gen 11 & Elite Rebalanceada -->
+          <div class="bg-[#111827] border border-[#1e293b] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-lg font-bold text-white uppercase tracking-wide">Hierarquia Salarial</h3>
+              <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-300 font-display text-xs font-bold">
+                Teto Comum: ¥120M
+              </span>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="bg-gradient-to-r from-amber-500/15 via-cyan-500/10 to-[#090d16] border border-amber-400/40 rounded-xl p-2.5 flex items-center justify-between">
+                <div>
+                  <span class="inline-block px-1.5 py-0.2 rounded bg-amber-400 text-[#090d16] font-display text-[10px] font-bold uppercase mr-1">👑 NEW GEN 11</span>
+                  <span class="font-bold text-white">Theo Enzo</span>
+                  <span class="text-slate-400 block text-[11px]">★ MID | 🔄 DEF • Milan</span>
+                </div>
+                <span class="font-display text-lg font-bold text-amber-300">¥250M</span>
+              </div>
+
+              <div class="bg-gradient-to-r from-amber-500/15 via-cyan-500/10 to-[#090d16] border border-amber-400/40 rounded-xl p-2.5 flex items-center justify-between">
+                <div>
+                  <span class="inline-block px-1.5 py-0.2 rounded bg-amber-400 text-[#090d16] font-display text-[10px] font-bold uppercase mr-1">👑 NEW GEN 11</span>
+                  <span class="font-bold text-white">Shaka Hao</span>
+                  <span class="text-slate-400 block text-[11px]">★ MID | 🔄 FWD • La Real</span>
+                </div>
+                <span class="font-display text-lg font-bold text-amber-300">¥220M</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2">
+                  <span class="font-bold text-slate-200 block truncate">Tsukasa Abe</span>
+                  <span class="text-[10px] text-slate-400">★ FWD | 🔄 MID • <strong class="text-[#00e5ff]">¥120M</strong></span>
+                </div>
+                <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2">
+                  <span class="font-bold text-slate-200 block truncate">Ângelo</span>
+                  <span class="text-[10px] text-slate-400">★ FWD • <strong class="text-[#00e5ff]">¥120M</strong></span>
+                </div>
+                <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2">
+                  <span class="font-bold text-slate-200 block truncate">Allen Mistic</span>
+                  <span class="text-[10px] text-slate-400">★ MID | 🔄 FWD • <strong class="text-[#00e5ff]">¥100M</strong></span>
+                </div>
+                <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2">
+                  <span class="font-bold text-slate-200 block truncate">Issei Himejime</span>
+                  <span class="text-[10px] text-slate-400">★ FWD | 🔄 MID • <strong class="text-[#00e5ff]">¥100M</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legenda & Ligações de Química Ativas -->
+          <div class="bg-[#111827] border border-[#1e293b] rounded-2xl p-4 space-y-3">
+            <h3 class="font-display text-lg font-bold text-white uppercase tracking-wide">Química & Conexões Ativas</h3>
+
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-center">
+              <div class="bg-[#090d16] border border-[#00e5ff]/40 rounded-lg py-1.5 px-1 text-[#00e5ff]">
+                ⚡ Reação (3+ tags)
+              </div>
+              <div class="bg-[#090d16] border border-[#10b981]/40 rounded-lg py-1.5 px-1 text-[#10b981]">
+                🟢 Boa (2 tags)
+              </div>
+              <div class="bg-[#090d16] border border-[#facc15]/40 rounded-lg py-1.5 px-1 text-[#facc15]">
+                🟡 Ligação (1 tag)
+              </div>
+            </div>
+
+            <div id="activeLinksList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: GERENCIAR ELENCO, VALORES & FOTOS                  -->
+    <!-- ========================================================= -->
+    <section id="viewRoster" class="hidden space-y-5">
+
+      <!-- Cabeçalho de Ferramentas -->
+      <div class="bg-[#111827] border border-[#1e293b] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-white uppercase tracking-wide">Gerenciar Elenco, Posições & Fotos</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Salvo automaticamente no <strong>IndexedDB</strong> (sem limite de 5MB). Clique na foto para enviar, <strong>arraste e solte</strong> sobre o card ou clique no card e use <kbd class="px-1.5 py-0.5 rounded bg-[#090d16] border border-[#1e293b] text-[#00e5ff] font-mono text-[11px]">Ctrl+V</kbd>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="reapplyBalancedSalariesKeepPhotos()"
+              class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+              <span>⚖️</span> Reaplicar Base (Manter Fotos)
+            </button>
+
+            <button onclick="exportStandaloneHtml()"
+              class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-[#090d16] text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5">
+              <span>💾</span> Exportar HTML Pronto (com Fotos)
+            </button>
+
+            <label class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#a855f7] to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-purple-500/20 transition cursor-pointer flex items-center gap-1.5">
+              <span>📸</span> Upload em Lote
+              <input id="batchPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleBatchPhotoFiles(event)" />
+            </label>
+
+            <button onclick="openPlayerModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-[#00e5ff] hover:brightness-110 text-[#090d16] text-xs sm:text-sm font-extrabold shadow-lg shadow-cyan-500/20 transition">
+              + Novo Jogador
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros por Faixa Salarial -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#1e293b]">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Faixa Salarial:</span>
+          <button onclick="setRosterTierFilter('ALL')" data-rtier="ALL" class="rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+            Todos (51)
+          </button>
+          <button onclick="setRosterTierFilter('NG11')" data-rtier="NG11" class="rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+            👑 New Gen 11 (¥220M–250M)
+          </button>
+          <button onclick="setRosterTierFilter('ELITE')" data-rtier="ELITE" class="rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+            Elite (¥90M–120M)
+          </button>
+          <button onclick="setRosterTierFilter('STARTERS')" data-rtier="STARTERS" class="rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+            Titulares (¥35M–89M)
+          </button>
+          <button onclick="setRosterTierFilter('BASE')" data-rtier="BASE" class="rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+            Base/Defesa (¥18M–34M)
+          </button>
+        </div>
+
+        <!-- Filtros de Busca, Clube, Posição e Ordenação -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-4">
+            <input id="rosterSearchInput" type="text" placeholder="Buscar por nome, função (CA/MC), clube..."
+              class="w-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <select id="rosterTagFilter" class="w-full bg-[#090d16] border border-[#1e293b] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-200 focus:outline-none focus:border-[#00e5ff]">
+              <option value="ALL">Todos os Clubes / Projetos</option>
+              <option value="Beserk Dortmund">Beserk Dortmund</option>
+              <option value="Flamingo FC">Flamingo FC</option>
+              <option value="Milan">Milan</option>
+              <option value="La Real">La Real</option>
+              <option value="Manchester United">Manchester United</option>
+              <option value="Projeto Quimera">Projeto Quimera</option>
+              <option value="Blue Lock">Blue Lock</option>
+              <option value="Red Key">Red Key</option>
+              <option value="Silver Vain">Silver Vain</option>
+              <option value="Green Chain">Green Chain</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 flex items-center gap-1 overflow-x-auto">
+            <button onclick="setRosterPosFilter('ALL')" data-rpos="ALL" class="rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition">Todos</button>
+            <button onclick="setRosterPosFilter('GK')" data-rpos="GK" class="rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition">GK</button>
+            <button onclick="setRosterPosFilter('DEF')" data-rpos="DEF" class="rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition">DEF</button>
+            <button onclick="setRosterPosFilter('MID')" data-rpos="MID" class="rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition">MID</button>
+            <button onclick="setRosterPosFilter('FWD')" data-rpos="FWD" class="rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition">FWD</button>
+          </div>
+          <div class="sm:col-span-2">
+            <select id="rosterSortSelect" class="w-full bg-[#090d16] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 focus:outline-none focus:border-[#00e5ff]">
+              <option value="VAL_DESC">Maior Salário</option>
+              <option value="VAL_ASC">Menor Salário</option>
+              <option value="CLUB">Por Clube</option>
+              <option value="NAME">Nome (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1e293b]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportRosterJson()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+              Exportar Backup (.json)
+            </button>
+            <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer">
+              Importar Backup (.json)
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importRosterJson(event)" />
+            </label>
+          </div>
+          <button onclick="confirmResetRoster()" class="px-3 py-1.5 rounded-lg bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 text-xs font-bold text-red-300 transition">
+            Restaurar Elenco Base (51)
+          </button>
+        </div>
+      </div>
+
+      <!-- Grade de Jogadores -->
+      <div id="rosterGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: SELECIONAR JOGADOR (TRAVA ESTRITA DE POSIÇÃO)    -->
+  <!-- ========================================================= -->
+  <div id="pickerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5" onclick="closeModalOnBackdrop(event, 'pickerModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e293b] flex items-center justify-between bg-[#090d16]/90">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#00e5ff]">Mercado com Trava Estrita de Posição</span>
+          <h3 id="pickerModalTitle" class="font-display text-2xl font-bold text-white tracking-wide">Escalar Jogador — ATA (FWD)</h3>
+        </div>
+        <button onclick="closeModal('pickerModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Abas Rápidas de Elegibilidade -->
+      <div class="px-4 pt-3 pb-2 border-b border-[#1e293b] bg-[#090d16]/80 flex flex-wrap items-center gap-1.5">
+        <button onclick="setPickerEligibilityTab('ALL_ELIGIBLE')" data-ptab="ALL_ELIGIBLE"
+          class="ptab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+          Todos Elegíveis
+        </button>
+        <button onclick="setPickerEligibilityTab('PRIMARY')" data-ptab="PRIMARY"
+          class="ptab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+          ★ Posição Principal
+        </button>
+        <button onclick="setPickerEligibilityTab('SECONDARY')" data-ptab="SECONDARY"
+          class="ptab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+          🔄 Posição Variada
+        </button>
+        <button onclick="setPickerEligibilityTab('BLOCKED')" data-ptab="BLOCKED"
+          class="ptab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition">
+          🔒 Ver Bloqueados
+        </button>
+      </div>
+
+      <!-- Filtros Secundários do Modal -->
+      <div class="p-3.5 border-b border-[#1e293b] bg-[#090d16]/50 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <div class="sm:col-span-5">
+          <input id="pickerSearchInput" type="text" placeholder="Buscar por nome, função (CA/MC) ou clube..." oninput="renderPickerList()"
+            class="w-full bg-[#111827] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+        </div>
+        <div class="sm:col-span-4">
+          <select id="pickerTagFilter" onchange="renderPickerList()"
+            class="w-full bg-[#111827] border border-[#1e293b] rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 focus:outline-none focus:border-[#00e5ff]">
+            <option value="ALL">Todos Clubes / Projetos</option>
+            <option value="New Gen 11">👑 New Gen 11</option>
+            <option value="Beserk Dortmund">Beserk Dortmund</option>
+            <option value="Flamingo FC">Flamingo FC</option>
+            <option value="Milan">Milan</option>
+            <option value="La Real">La Real</option>
+            <option value="Manchester United">Manchester United</option>
+            <option value="Projeto Quimera">Projeto Quimera</option>
+            <option value="Blue Lock">Blue Lock</option>
+            <option value="Red Key">Red Key</option>
+            <option value="Silver Vain">Silver Vain</option>
+            <option value="Green Chain">Green Chain</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <select id="pickerSortSelect" onchange="renderPickerList()"
+            class="w-full bg-[#111827] border border-[#1e293b] rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 focus:outline-none focus:border-[#00e5ff]">
+            <option value="CHEM_DESC">Principal + Química</option>
+            <option value="VAL_DESC">Maior Salário</option>
+            <option value="VAL_ASC">Menor Salário</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pickerPlayersList" class="p-4 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: EXPORTAÇÃO PNG (PREVIEW + DOWNLOAD + COPIAR)     -->
+  <!-- ========================================================= -->
+  <div id="exportPngModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5" onclick="closeModalOnBackdrop(event, 'exportPngModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e293b] flex items-center justify-between bg-[#090d16]/90">
+        <div>
+          <h3 class="font-display text-xl font-bold text-white uppercase tracking-wide">Escalação PNG Gerada</h3>
+          <p class="text-xs text-slate-400">Segure na imagem (celular) ou clique com botão direito para salvar</p>
+        </div>
+        <button onclick="closeModal('exportPngModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-[#090d16]">
+        <img id="exportedPngPreview" alt="Escalação Leilão PNG" class="max-h-[60vh] w-auto rounded-xl border border-[#1e293b] shadow-2xl" />
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-[#1e293b] bg-[#111827] flex flex-wrap items-center justify-end gap-2">
+        <button onclick="copyExportedImageToClipboard()"
+          class="px-4 py-2 rounded-xl bg-[#00e5ff] hover:brightness-110 text-[#090d16] text-xs font-extrabold transition flex items-center gap-1.5">
+          <span>📋</span> Copiar Imagem
+        </button>
+        <a id="manualDownloadLink" download="escalacao-leilao-liga-neo.png"
+          class="px-4 py-2 rounded-xl bg-emerald-500 hover:brightness-110 text-[#090d16] text-xs font-extrabold transition">
+          Baixar PNG
+        </a>
+        <button onclick="closeModal('exportPngModal')"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: UPLOAD EM LOTE DE FOTOS                          -->
+  <!-- ========================================================= -->
+  <div id="batchUploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5" onclick="closeModalOnBackdrop(event, 'batchUploadModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e293b] flex items-center justify-between bg-[#090d16]/90">
+        <div>
+          <h3 class="font-display text-xl font-bold text-white uppercase">Vincular Fotos em Lote</h3>
+          <p class="text-xs text-slate-400">Associe cada foto ao jogador correspondente do elenco</p>
+        </div>
+        <button onclick="closeModal('batchUploadModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div id="batchItemsContainer" class="p-4 overflow-y-auto flex-1 space-y-2.5"></div>
+
+      <div class="px-5 py-3.5 border-t border-[#1e293b] flex items-center justify-end gap-2 bg-[#090d16]/60">
+        <button onclick="closeModal('batchUploadModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancelar</button>
+        <button onclick="applyBatchPhotos()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#00e5ff] to-blue-500 text-[#090d16] text-xs font-extrabold">
+          Salvar Todas as Fotos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: CRIAR / EDITAR JOGADOR (PRINCIPAL + VARIADAS)    -->
+  <!-- ========================================================= -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4" onclick="closeModalOnBackdrop(event, 'playerModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e293b] flex items-center justify-between bg-[#090d16]/90">
+        <h3 id="playerModalTitle" class="font-display text-xl font-bold text-white uppercase">Editar Jogador</h3>
+        <button onclick="closeModal('playerModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form onsubmit="savePlayerForm(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="pfId" />
+
+        <!-- Avatar & Foto -->
+        <div class="flex items-center gap-4 bg-[#090d16] p-3 rounded-xl border border-[#1e293b]">
+          <div id="pfAvatarPreview" class="w-16 h-16 rounded-full flex items-center justify-center font-display font-bold text-xl text-white shrink-0 border-2 overflow-hidden bg-slate-800">?</div>
+          <div class="flex-1 space-y-2">
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-1.5 rounded-lg bg-[#00e5ff] hover:brightness-110 text-[#090d16] text-xs font-extrabold cursor-pointer transition">
+                Subir Foto
+                <input type="file" accept="image/*" class="hidden" onchange="handleModalPhotoUpload(event)" />
+              </label>
+              <button type="button" onclick="clearModalPhoto()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+                Remover Foto
+              </button>
+            </div>
+            <input id="pfPhotoUrl" type="url" placeholder="Ou cole URL da imagem..." oninput="updateModalAvatarPreview()"
+              class="w-full bg-[#111827] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#00e5ff]" />
+          </div>
+        </div>
+
+        <!-- Nome, Camisa e Salário -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Nome do Jogador *</label>
+            <input id="pfName" type="text" required maxlength="35" oninput="updateModalAvatarPreview()"
+              class="w-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Camisa (#)</label>
+            <input id="pfNumber" type="number" min="1" max="99"
+              class="w-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Salário (M) *</label>
+            <input id="pfValue" type="number" required min="1" max="120"
+              class="w-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl px-3 py-2 text-sm font-display font-bold text-[#00e5ff]" />
+          </div>
+        </div>
+
+        <!-- Posição Principal (Obrigatória) + Posições Variadas (Opcionais) -->
+        <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-3.5 space-y-3">
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-300 mb-1.5">★ Posição Principal (Obrigatória — Escolha 1)</label>
+            <div class="grid grid-cols-4 gap-2">
+              <label class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-950/40 rounded-xl py-2 cursor-pointer text-xs font-extrabold text-white transition">
+                <input type="radio" name="pfPrimaryPos" value="GK" onchange="syncPrimaryAndSecondaryInputs()" class="accent-emerald-400" /> GK
+              </label>
+              <label class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-950/40 rounded-xl py-2 cursor-pointer text-xs font-extrabold text-white transition">
+                <input type="radio" name="pfPrimaryPos" value="DEF" onchange="syncPrimaryAndSecondaryInputs()" class="accent-emerald-400" /> DEF
+              </label>
+              <label class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-950/40 rounded-xl py-2 cursor-pointer text-xs font-extrabold text-white transition">
+                <input type="radio" name="pfPrimaryPos" value="MID" onchange="syncPrimaryAndSecondaryInputs()" class="accent-emerald-400" /> MID
+              </label>
+              <label class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-950/40 rounded-xl py-2 cursor-pointer text-xs font-extrabold text-white transition">
+                <input type="radio" name="pfPrimaryPos" value="FWD" onchange="syncPrimaryAndSecondaryInputs()" class="accent-emerald-400" /> FWD
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-indigo-300 mb-1.5">🔄 Posições Variadas / Secundárias (Opcional)</label>
+            <div class="grid grid-cols-4 gap-2">
+              <label id="secWrap_GK" class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950/40 rounded-xl py-2 cursor-pointer text-xs font-bold text-slate-200 transition">
+                <input type="checkbox" name="pfSecondaryPos" value="GK" class="accent-indigo-400" /> GK
+              </label>
+              <label id="secWrap_DEF" class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950/40 rounded-xl py-2 cursor-pointer text-xs font-bold text-slate-200 transition">
+                <input type="checkbox" name="pfSecondaryPos" value="DEF" class="accent-indigo-400" /> DEF
+              </label>
+              <label id="secWrap_MID" class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950/40 rounded-xl py-2 cursor-pointer text-xs font-bold text-slate-200 transition">
+                <input type="checkbox" name="pfSecondaryPos" value="MID" class="accent-indigo-400" /> MID
+              </label>
+              <label id="secWrap_FWD" class="flex items-center justify-center gap-1.5 bg-[#111827] border border-[#1e293b] has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950/40 rounded-xl py-2 cursor-pointer text-xs font-bold text-slate-200 transition">
+                <input type="checkbox" name="pfSecondaryPos" value="FWD" class="accent-indigo-400" /> FWD
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Função Tática Detalhada (Ex: CA / SA / MEI)</label>
+            <input id="pfRoleDetail" type="text" maxlength="28" placeholder="Ex: CA / SA, VOL / ZAG, GOL..."
+              class="w-full bg-[#111827] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-lg px-3 py-1.5 text-xs text-white" />
+          </div>
+        </div>
+
+        <!-- Toggle New Gen 11 -->
+        <div class="bg-[#090d16] border border-amber-400/30 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1">👑 Status New Gen 11</span>
+            <p class="text-[11px] text-slate-400">Libera salários acima do teto comum de ¥120M.</p>
+          </div>
+          <input id="pfNewGen" type="checkbox" onchange="onModalNewGenToggle()" class="w-5 h-5 accent-amber-400 cursor-pointer" />
+        </div>
+
+        <!-- Cor da Aura -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Cor da Aura</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="pfColor" type="color" value="#00e5ff" oninput="updateModalAvatarPreview()"
+              class="w-10 h-9 rounded-lg bg-[#090d16] border border-[#1e293b] cursor-pointer p-0.5" />
+            <button type="button" onclick="setModalAura('#facc15')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#facc15"></button>
+            <button type="button" onclick="setModalAura('#ef4444')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#ef4444"></button>
+            <button type="button" onclick="setModalAura('#e2e8f0')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#e2e8f0"></button>
+            <button type="button" onclick="setModalAura('#00e5ff')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#00e5ff"></button>
+            <button type="button" onclick="setModalAura('#10b981')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#10b981"></button>
+            <button type="button" onclick="setModalAura('#a855f7')" class="w-6 h-6 rounded-full border border-slate-600" style="background:#a855f7"></button>
+          </div>
+        </div>
+
+        <!-- Tags de Química -->
+        <div class="bg-[#090d16] p-3.5 rounded-xl border border-[#1e293b] space-y-2.5">
+          <label class="block text-xs font-bold text-slate-200">Tags de Química (Clubes & Projeto Quimera)</label>
+          <div id="modalTagChips" class="space-y-2"></div>
+          <input id="pfExtraTags" type="text" placeholder="Tags extras separadas por vírgula..."
+            class="w-full bg-[#111827] border border-[#1e293b] rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#00e5ff]" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('playerModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#00e5ff] hover:brightness-110 text-[#090d16] text-xs font-extrabold">Salvar Jogador</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: CONFIGURAR NUVEM (FIREBASE)                      -->
+  <!-- ========================================================= -->
+  <div id="firebaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="closeModalOnBackdrop(event, 'firebaseModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-[#1e293b] pb-3">
+        <div>
+          <h3 class="font-display text-xl font-bold text-white uppercase">Sincronização Online (Firebase)</h3>
+          <p class="text-xs text-slate-400">Cole o bloco <code class="text-[#00e5ff]">firebaseConfig</code> do seu projeto para salvar na nuvem</p>
+        </div>
+        <button onclick="closeModal('firebaseModal')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-300">Cole aqui o código firebaseConfig:</label>
+        <textarea id="firebaseConfigTextarea" rows="7" placeholder='const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+};' class="w-full bg-[#090d16] border border-[#1e293b] focus:border-[#00e5ff] focus:outline-none rounded-xl p-3 font-mono text-xs text-cyan-200"></textarea>
+        <p class="text-[11px] text-slate-400">
+          Dica: Depois de conectar, clique em <strong>Exportar HTML Pronto</strong> na aba Gerenciar Elenco para baixar o arquivo já configurado e subir no GitHub Pages.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 text-red-300 text-xs font-bold">
+          Desconectar Nuvem
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('firebaseModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Fechar</button>
+          <button type="button" onclick="saveAndConnectFirebase()" class="px-4 py-2 rounded-xl bg-[#00e5ff] text-[#090d16] text-xs font-extrabold">
+            Conectar & Sincronizar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 6: CONFIRMAÇÃO                                      -->
+  <!-- ========================================================= -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="closeModalOnBackdrop(event, 'confirmModal')">
+    <div class="bg-[#111827] border border-[#1e293b] rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="font-display text-xl font-bold text-white uppercase">Confirmar</h3>
+      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-300"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancelar</button>
+        <button id="confirmBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES E ELENCO BASE DE 51 JOGADORES (PRINCIPAL + VARIADAS)
+    // =========================================================================
+    const COMMON_VALUE_CAP = 120; // Teto máximo de ¥120M para jogadores comuns
+    const IDB_NAME = 'NelAuctionRPG_DB';
+    const IDB_STORE = 'appState';
+    const IDB_PLAYERS_KEY = 'nel_rpg_v5';
+    const IDB_BUILDER_KEY = 'nel_builder_v5';
+    const FB_CONFIG_KEY = 'nel_firebase_config_v1';
+
+    const TAG_GROUPS = [
+      { title: 'Status Especial', tags: ['New Gen 11'] },
+      { title: 'Clubes Liga Neo', tags: ['Beserk Dortmund', 'Flamingo FC', 'Milan', 'La Real', 'Manchester United'] },
+      { title: 'Projeto Quimera & Projetos', tags: ['Projeto Quimera', 'Blue Lock', 'Red Key', 'Silver Vain', 'Green Chain'] },
+    ];
+    const ALL_KNOWN_TAGS = TAG_GROUPS.flatMap(g => g.tags);
+
+    // EMBEDDED_DATA_START
+    const INITIAL_ROSTER_DATA = [
+      // ==================== BESERK DORTMUND (11) ====================
+      { id: 'bd_adolf', name: 'Adolf', number: 1, value: 40, isNewGen: false, primaryPos: 'GK', secondaryPos: [], roleDetail: 'GOL', tags: ['Beserk Dortmund', 'Red Key', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_hin', name: 'Hin', number: 2, value: 22, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'LE / LD', tags: ['Beserk Dortmund', 'Red Key', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_koji', name: 'Koji', number: 4, value: 29, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'ZAG / VOL', tags: ['Beserk Dortmund', 'Blue Lock', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_nanta', name: 'Nanta', number: 3, value: 28, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['Beserk Dortmund', 'Silver Vain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_frederico', name: 'Frederico', number: 12, value: 21, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'LD / MD', tags: ['Beserk Dortmund', 'Green Chain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_dimitri', name: 'Dimitri', number: 6, value: 38, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'VOL / ZAG', tags: ['Beserk Dortmund', 'Red Key', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_otto', name: 'Otto Henrich', number: 17, value: 37, isNewGen: false, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'ME / PE', tags: ['Beserk Dortmund', 'Green Chain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_ito', name: 'Ishikawa Ito', number: 5, value: 78, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'MC / VOL / ZAG', tags: ['Beserk Dortmund', 'Blue Lock', 'Projeto Quimera'], color: '#eab308', photo: '' },
+      { id: 'bd_klaus', name: 'Klaus Williams', number: 7, value: 46, isNewGen: false, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'MD / PD', tags: ['Beserk Dortmund', 'Silver Vain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_lockhart', name: 'Lockhart', number: 9, value: 70, isNewGen: false, primaryPos: 'FWD', secondaryPos: [], roleDetail: 'CA', tags: ['Beserk Dortmund', 'Green Chain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'bd_abe', name: 'Tsukasa Abe', number: 10, value: 120, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'CA / SA / MEI', tags: ['Beserk Dortmund', 'Blue Lock', 'Projeto Quimera'], color: '#f59e0b', photo: '' },
+
+      // ==================== FLAMINGO FC (11) ====================
+      { id: 'fl_luciano', name: 'Luciano', number: 1, value: 35, isNewGen: false, primaryPos: 'GK', secondaryPos: [], roleDetail: 'GOL', tags: ['Flamingo FC', 'Silver Vain', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_nikolas', name: 'Nikolas', number: 3, value: 19, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'LE / ZAG', tags: ['Flamingo FC', 'Blue Lock', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_cesar', name: 'César', number: 4, value: 26, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['Flamingo FC', 'Red Key', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_zakiel', name: 'Zakiel', number: 2, value: 24, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'LD / ALA', tags: ['Flamingo FC', 'Silver Vain', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_tavinho', name: 'Tavinho', number: 6, value: 18, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'LD / LE', tags: ['Flamingo FC', 'Green Chain', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_paz', name: 'Paz', number: 21, value: 39, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'VOL / ZAG', tags: ['Flamingo FC', 'Blue Lock', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_kuga', name: 'Kuga', number: 20, value: 32, isNewGen: false, primaryPos: 'MID', secondaryPos: [], roleDetail: 'MC / VOL', tags: ['Flamingo FC', 'Blue Lock', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_jose', name: 'José', number: 18, value: 30, isNewGen: false, primaryPos: 'MID', secondaryPos: [], roleDetail: 'MC / MEI', tags: ['Flamingo FC', 'Green Chain', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_jean', name: 'Jean Henrique', number: 7, value: 50, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'PE / ME / SA', tags: ['Flamingo FC', 'Blue Lock', 'Projeto Quimera'], color: '#f87171', photo: '' },
+      { id: 'fl_andrew', name: 'Andrew', number: 10, value: 55, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'PD / MEI', tags: ['Flamingo FC', 'Red Key', 'Projeto Quimera'], color: '#ef4444', photo: '' },
+      { id: 'fl_matteo', name: 'Matteo Barbosa', number: 9, value: 60, isNewGen: false, primaryPos: 'FWD', secondaryPos: [], roleDetail: 'CA', tags: ['Flamingo FC', 'Green Chain', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+
+      // ==================== MILAN (11) ====================
+      { id: 'mi_alfredo', name: 'Alfredo Julius', number: 1, value: 44, isNewGen: false, primaryPos: 'GK', secondaryPos: [], roleDetail: 'GOL', tags: ['Milan', 'Green Chain', 'Projeto Quimera'], color: '#10b981', photo: '' },
+      { id: 'mi_shiguri', name: 'Shiguri', number: 16, value: 20, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'LE', tags: ['Milan', 'Red Key', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_maxuel', name: 'Maxuel Gon', number: 4, value: 35, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['Milan', 'Green Chain', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_yan', name: 'Yan', number: 3, value: 25, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['Milan', 'Blue Lock', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_ginao', name: 'Gin Ao', number: 22, value: 20, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'LD / ALA', tags: ['Milan', 'Silver Vain', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_theo', name: 'Theo Enzo', number: 5, value: 250, isNewGen: true, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'VOL / MC / ZAG', tags: ['New Gen 11', 'Milan', 'Red Key', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'mi_imbrahim', name: 'Imbrahim', number: 6, value: 36, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'ME / LE', tags: ['Milan', 'Red Key', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_yuri', name: 'Yuri Tabasco', number: 8, value: 42, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'MC / VOL / LD', tags: ['Milan', 'Blue Lock', 'Projeto Quimera'], color: '#f97316', photo: '' },
+      { id: 'mi_elias', name: 'Elias Van', number: 20, value: 58, isNewGen: false, primaryPos: 'MID', secondaryPos: [], roleDetail: 'MC / MEI', tags: ['Milan', 'Silver Vain', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_riku', name: 'Riku Aizawa', number: 7, value: 45, isNewGen: false, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'MD / PD', tags: ['Milan', 'Blue Lock', 'Projeto Quimera'], color: '#dc2626', photo: '' },
+      { id: 'mi_angelo', name: 'Ângelo', number: 9, value: 120, isNewGen: false, primaryPos: 'FWD', secondaryPos: [], roleDetail: 'CA', tags: ['Milan', 'Blue Lock', 'Projeto Quimera'], color: '#a855f7', photo: '' },
+
+      // ==================== LA REAL (11) ====================
+      { id: 'lr_gk', name: 'Goleiro La Real', number: 1, value: 18, isNewGen: false, primaryPos: 'GK', secondaryPos: [], roleDetail: 'GOL', tags: ['La Real', 'Silver Vain', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_lionel', name: 'Lionel Fernandez', number: 6, value: 23, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'LE', tags: ['La Real', 'Red Key', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_pablo', name: 'Pablo Torres', number: 3, value: 27, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['La Real', 'Silver Vain', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_maverick', name: 'Maverick', number: 4, value: 28, isNewGen: false, primaryPos: 'DEF', secondaryPos: [], roleDetail: 'ZAG', tags: ['La Real', 'Blue Lock', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_matteo', name: 'Matteo Nascimento', number: 2, value: 24, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'LD / ALA', tags: ['La Real', 'Green Chain', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_mario', name: 'Mario', number: 16, value: 36, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'VOL / ZAG', tags: ['La Real', 'Red Key', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+      { id: 'lr_allen', name: 'Allen Mistic', number: 8, value: 100, isNewGen: false, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'MEI / MC / SA', tags: ['La Real', 'Red Key', 'Projeto Quimera'], color: '#00e5ff', photo: '' },
+      { id: 'lr_shaka', name: 'Shaka Hao', number: 10, value: 220, isNewGen: true, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'MEI / SA / PD', tags: ['New Gen 11', 'La Real', 'Silver Vain', 'Projeto Quimera'], color: '#facc15', photo: '' },
+      { id: 'lr_issei', name: 'Issei Himejime', number: 7, value: 100, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'PE / ME / SA', tags: ['La Real', 'Blue Lock', 'Projeto Quimera'], color: '#3b82f6', photo: '' },
+      { id: 'lr_onazi', name: 'Onazi', number: 9, value: 75, isNewGen: false, primaryPos: 'FWD', secondaryPos: [], roleDetail: 'CA', tags: ['La Real', 'Silver Vain', 'Projeto Quimera'], color: '#cbd5e1', photo: '' },
+      { id: 'lr_marcos', name: 'Marcos', number: 14, value: 44, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'PD / MD', tags: ['La Real', 'Green Chain', 'Projeto Quimera'], color: '#e2e8f0', photo: '' },
+
+      // ==================== MANCHESTER UNITED / PROJETO QUIMERA (7) ====================
+      { id: 'mu_ryo', name: 'Ryo Kuroda', number: 11, value: 82, isNewGen: false, primaryPos: 'FWD', secondaryPos: ['MID'], roleDetail: 'CA / PE / MEI', tags: ['Manchester United', 'Blue Lock', 'Projeto Quimera'], color: '#10b981', photo: '' },
+      { id: 'mu_luan', name: 'Luan Silva', number: 9, value: 68, isNewGen: false, primaryPos: 'MID', secondaryPos: ['FWD'], roleDetail: 'MEI / SA', tags: ['Manchester United', 'Blue Lock', 'Projeto Quimera'], color: '#34d399', photo: '' },
+      { id: 'mu_zander', name: 'Zander Sagashi', number: 6, value: 65, isNewGen: false, primaryPos: 'MID', secondaryPos: ['DEF'], roleDetail: 'VOL / MC / ZAG', tags: ['Manchester United', 'Red Key', 'Projeto Quimera'], color: '#f43f5e', photo: '' },
+      { id: 'mu_ishiki', name: 'Ishiki Aratama', number: 8, value: 48, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'ZAG / VOL', tags: ['Manchester United', 'Silver Vain', 'Projeto Quimera'], color: '#94a3b8', photo: '' },
+      { id: 'mu_miguel', name: 'Miguel', number: 4, value: 34, isNewGen: false, primaryPos: 'DEF', secondaryPos: ['MID'], roleDetail: 'LE / ALA', tags: ['Manchester United', 'Green Chain', 'Projeto Quimera'], color: '#22c55e', photo: '' },
+      { id: 'mu_hassan', name: 'Hassan', number: 1, value: 33, isNewGen: false, primaryPos: 'GK', secondaryPos: [], roleDetail: 'GOL', tags: ['Manchester United', 'Red Key', 'Projeto Quimera'], color: '#f59e0b', photo: '' },
+      { id: 'mu_gon', name: 'Gon', number: 17, value: 52, isNewGen: false, primaryPos: 'FWD', secondaryPos: [], roleDetail: 'PD / CA', tags: ['Manchester United', 'Green Chain', 'Projeto Quimera'], color: '#10b981', photo: '' },
+    ];
+    const EMBEDDED_FIREBASE_CONFIG = null;
+    // EMBEDDED_DATA_END
+
+    // Presets exatos dos clubes na formação 4-1-4-1 (todos nas posições válidas)
+    const CLUB_PRESETS_4141 = {
+      'Beserk Dortmund': ['bd_adolf', 'bd_hin', 'bd_koji', 'bd_nanta', 'bd_frederico', 'bd_dimitri', 'bd_otto', 'bd_ito', 'bd_klaus', 'bd_lockhart', 'bd_abe'],
+      'Flamingo FC': ['fl_luciano', 'fl_nikolas', 'fl_cesar', 'fl_zakiel', 'fl_tavinho', 'fl_paz', 'fl_kuga', 'fl_jose', 'fl_jean', 'fl_andrew', 'fl_matteo'],
+      'Milan': ['mi_alfredo', 'mi_shiguri', 'mi_maxuel', 'mi_yan', 'mi_ginao', 'mi_theo', 'mi_imbrahim', 'mi_yuri', 'mi_elias', 'mi_riku', 'mi_angelo'],
+      'La Real': ['lr_gk', 'lr_lionel', 'lr_pablo', 'lr_maverick', 'lr_matteo', 'lr_mario', 'lr_issei', 'lr_allen', 'lr_shaka', 'lr_marcos', 'lr_onazi'],
+    };
+
+    // 6 Formações Táticas
+    const FORMATIONS = {
+      '4-1-4-1': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'LE', x: 16, y: 73 },
+          { category: 'DEF', label: 'ZAG', x: 38, y: 75 },
+          { category: 'DEF', label: 'ZAG', x: 62, y: 75 },
+          { category: 'DEF', label: 'LD', x: 84, y: 73 },
+          { category: 'MID', label: 'VOL', x: 50, y: 58 },
+          { category: 'MID', label: 'ME', x: 16, y: 40 },
+          { category: 'MID', label: 'MC', x: 39, y: 42 },
+          { category: 'MID', label: 'MC', x: 61, y: 42 },
+          { category: 'MID', label: 'MD', x: 84, y: 40 },
+          { category: 'FWD', label: 'ATA', x: 50, y: 18 },
+        ],
+        links: [
+          [0, 2], [0, 3], [1, 2], [2, 3], [3, 4],
+          [2, 5], [3, 5], [1, 6], [5, 7], [5, 8], [4, 9],
+          [6, 7], [7, 8], [8, 9],
+          [6, 10], [7, 10], [8, 10], [9, 10],
+        ],
+      },
+      '4-3-3': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'LE', x: 16, y: 72 },
+          { category: 'DEF', label: 'ZAG', x: 38, y: 74 },
+          { category: 'DEF', label: 'ZAG', x: 62, y: 74 },
+          { category: 'DEF', label: 'LD', x: 84, y: 72 },
+          { category: 'MID', label: 'MC', x: 25, y: 49 },
+          { category: 'MID', label: 'VOL', x: 50, y: 53 },
+          { category: 'MID', label: 'MC', x: 75, y: 49 },
+          { category: 'FWD', label: 'PE', x: 20, y: 22 },
+          { category: 'FWD', label: 'ATA', x: 50, y: 17 },
+          { category: 'FWD', label: 'PD', x: 80, y: 22 },
+        ],
+        links: [
+          [0, 2], [0, 3], [1, 2], [2, 3], [3, 4],
+          [1, 5], [2, 6], [3, 6], [4, 7], [5, 6], [6, 7],
+          [5, 8], [6, 9], [7, 10], [8, 9], [9, 10],
+        ],
+      },
+      '4-4-2': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'LE', x: 16, y: 72 },
+          { category: 'DEF', label: 'ZAG', x: 38, y: 74 },
+          { category: 'DEF', label: 'ZAG', x: 62, y: 74 },
+          { category: 'DEF', label: 'LD', x: 84, y: 72 },
+          { category: 'MID', label: 'ME', x: 16, y: 47 },
+          { category: 'MID', label: 'MC', x: 39, y: 51 },
+          { category: 'MID', label: 'MC', x: 61, y: 51 },
+          { category: 'MID', label: 'MD', x: 84, y: 47 },
+          { category: 'FWD', label: 'ATA', x: 35, y: 20 },
+          { category: 'FWD', label: 'ATA', x: 65, y: 20 },
+        ],
+        links: [
+          [0, 2], [0, 3], [1, 2], [2, 3], [3, 4],
+          [1, 5], [2, 6], [3, 7], [4, 8], [5, 6], [6, 7], [7, 8],
+          [5, 9], [6, 9], [7, 10], [8, 10], [9, 10],
+        ],
+      },
+      '4-2-3-1': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'LE', x: 16, y: 73 },
+          { category: 'DEF', label: 'ZAG', x: 38, y: 75 },
+          { category: 'DEF', label: 'ZAG', x: 62, y: 75 },
+          { category: 'DEF', label: 'LD', x: 84, y: 73 },
+          { category: 'MID', label: 'VOL', x: 37, y: 56 },
+          { category: 'MID', label: 'VOL', x: 63, y: 56 },
+          { category: 'MID', label: 'MEI', x: 20, y: 36 },
+          { category: 'MID', label: 'MEI', x: 50, y: 38 },
+          { category: 'MID', label: 'MEI', x: 80, y: 36 },
+          { category: 'FWD', label: 'ATA', x: 50, y: 17 },
+        ],
+        links: [
+          [0, 2], [0, 3], [1, 2], [2, 3], [3, 4],
+          [2, 5], [3, 6], [5, 6],
+          [1, 7], [5, 7], [5, 8], [6, 8], [6, 9], [4, 9],
+          [7, 8], [8, 9], [7, 10], [8, 10], [9, 10],
+        ],
+      },
+      '3-5-2': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'ZAG', x: 24, y: 73 },
+          { category: 'DEF', label: 'ZAG', x: 50, y: 75 },
+          { category: 'DEF', label: 'ZAG', x: 76, y: 73 },
+          { category: 'MID', label: 'ALA', x: 14, y: 47 },
+          { category: 'MID', label: 'MC', x: 36, y: 53 },
+          { category: 'MID', label: 'MEI', x: 50, y: 41 },
+          { category: 'MID', label: 'MC', x: 64, y: 53 },
+          { category: 'MID', label: 'ALA', x: 86, y: 47 },
+          { category: 'FWD', label: 'ATA', x: 35, y: 19 },
+          { category: 'FWD', label: 'ATA', x: 65, y: 19 },
+        ],
+        links: [
+          [0, 1], [0, 2], [0, 3], [1, 2], [2, 3],
+          [1, 4], [1, 5], [2, 5], [2, 7], [3, 7], [3, 8],
+          [4, 5], [5, 6], [6, 7], [7, 8],
+          [4, 9], [6, 9], [6, 10], [8, 10], [9, 10],
+        ],
+      },
+      '3-4-3': {
+        slots: [
+          { category: 'GK', label: 'GK', x: 50, y: 89 },
+          { category: 'DEF', label: 'ZAG', x: 24, y: 73 },
+          { category: 'DEF', label: 'ZAG', x: 50, y: 75 },
+          { category: 'DEF', label: 'ZAG', x: 76, y: 73 },
+          { category: 'MID', label: 'ALA', x: 16, y: 49 },
+          { category: 'MID', label: 'MC', x: 39, y: 52 },
+          { category: 'MID', label: 'MC', x: 61, y: 52 },
+          { category: 'MID', label: 'ALA', x: 84, y: 49 },
+          { category: 'FWD', label: 'PE', x: 20, y: 22 },
+          { category: 'FWD', label: 'ATA', x: 50, y: 17 },
+          { category: 'FWD', label: 'PD', x: 80, y: 22 },
+        ],
+        links: [
+          [0, 1], [0, 2], [0, 3], [1, 2], [2, 3],
+          [1, 4], [1, 5], [2, 5], [2, 6], [3, 6], [3, 7],
+          [4, 5], [5, 6], [6, 7],
+          [4, 8], [5, 9], [6, 9], [7, 10], [8, 9], [9, 10],
+        ],
+      },
+    };
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL, NORMALIZAÇÃO DE POSIÇÕES E VALIDAÇÃO DO TETO
+    // =========================================================================
+    let state = {
+      players: [],
+      activeTab: 'builder',
+      budget: 600,
+      currency: '¥',
+      formation: '4-1-4-1',
+      lineup: {}, // { slotIndex: playerId }
+      activeSlotIndex: null,
+      pickerEligibilityTab: 'ALL_ELIGIBLE',
+      lastExportDataUrl: '',
+      // Elenco
+      rosterSearch: '',
+      rosterTierFilter: 'ALL',
+      rosterTagFilter: 'ALL',
+      rosterPosFilter: 'ALL',
+      rosterSort: 'VAL_DESC',
+      focusedPlayerIdForPaste: null,
+      batchQueue: [],
+      modalTempPhoto: '',
+      modalSelectedTags: new Set(),
+      // Firebase
+      firebaseConfig: null,
+      cloudConnected: false,
+      firestoreDb: null,
+    };
+
+    // Retorna 'primary' | 'secondary' | null para o encaixe do jogador na vaga
+    function getPositionFit(player, slotCategory) {
+      if (!player || !slotCategory) return null;
+      if (player.primaryPos === slotCategory) return 'primary';
+      if (Array.isArray(player.secondaryPos) && player.secondaryPos.includes(slotCategory)) return 'secondary';
+      return null;
+    }
+
+    // Normaliza estrutura (migração de arrays antigos `positions` + trava do teto de ¥120M)
+    function normalizePlayer(raw) {
+      const p = { ...raw };
+      if (!p.primaryPos) {
+        if (Array.isArray(p.positions) && p.positions.length > 0) {
+          p.primaryPos = p.positions[0];
+          p.secondaryPos = p.positions.slice(1);
+        } else {
+          p.primaryPos = 'MID';
+          p.secondaryPos = [];
+        }
+      }
+      if (!Array.isArray(p.secondaryPos)) {
+        p.secondaryPos = [];
+      }
+      // Garante que secondaryPos não repita primaryPos e contenha apenas categorias válidas
+      const validCats = ['GK', 'DEF', 'MID', 'FWD'];
+      if (!validCats.includes(p.primaryPos)) p.primaryPos = 'MID';
+      p.secondaryPos = Array.from(new Set(p.secondaryPos)).filter(c => validCats.includes(c) && c !== p.primaryPos);
+      p.positions = [p.primaryPos, ...p.secondaryPos];
+
+      if (!p.roleDetail) {
+        const defaultRoleMap = { GK: 'GOL', DEF: 'DEF', MID: 'MEI', FWD: 'ATA' };
+        p.roleDetail = defaultRoleMap[p.primaryPos] || p.primaryPos;
+      }
+
+      const isNG = Boolean(p.isNewGen) || Boolean(p.newGen11) || (p.tags || []).includes('New Gen 11');
+      p.isNewGen = isNG;
+      if (!Array.isArray(p.tags)) p.tags = [];
+
+      if (isNG) {
+        if (!p.tags.includes('New Gen 11')) p.tags.unshift('New Gen 11');
+      } else {
+        p.tags = p.tags.filter(t => t !== 'New Gen 11');
+        if (p.value > COMMON_VALUE_CAP) p.value = COMMON_VALUE_CAP;
+      }
+      if (!p.value || p.value < 1) p.value = 1;
+      return p;
+    }
+
+    // Valida todo o campo atual e remove automaticamente quem estiver em vaga proibida
+    function sanitizeLineupPositions(silent = false) {
+      const form = FORMATIONS[state.formation];
+      const removedNames = [];
+
+      Object.keys(state.lineup).forEach(k => {
+        const idx = Number(k);
+        const slot = form.slots[idx];
+        const p = getPlayerById(state.lineup[idx]);
+        if (!slot || !p || !getPositionFit(p, slot.category)) {
+          if (p) removedNames.push(`${p.name} (${slot ? slot.label : '?'})`);
+          delete state.lineup[idx];
+        }
+      });
+
+      if (!silent && removedNames.length > 0) {
+        showToast(`Removido(s) por posição incompatível: ${removedNames.join(', ')}`, 'info');
+      }
+      return removedNames;
+    }
+
+    // =========================================================================
+    // 3. INDEXEDDB (ARMAZENAMENTO ILIMITADO DE FOTOS E DADOS — CHAVE nel_rpg_v5)
+    // =========================================================================
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function idbSet(key, val) {
+      try {
+        const db = await openIndexedDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.error('Erro IndexedDB:', e);
+      }
+    }
+
+    async function saveAllState() {
+      await idbSet(IDB_PLAYERS_KEY, state.players);
+      await idbSet(IDB_BUILDER_KEY, {
+        budget: state.budget,
+        currency: state.currency,
+        formation: state.formation,
+        lineup: state.lineup,
+      });
+
+      if (state.cloudConnected && state.firestoreDb) {
+        pushPlayersToCloud();
+      }
+    }
+
+    async function loadInitialState() {
+      const savedPlayers = await idbGet(IDB_PLAYERS_KEY);
+      if (Array.isArray(savedPlayers) && savedPlayers.length > 0) {
+        state.players = savedPlayers.map(p => normalizePlayer(p));
+      } else {
+        // Resgata fotos automaticamente caso o usuário já tenha subido nas versões v4 ou v3
+        const legacyV4 = await idbGet('nel_rpg_v4');
+        const legacyV3 = await idbGet('players_v3');
+        const photoMap = new Map();
+        [legacyV3, legacyV4].forEach(arr => {
+          if (Array.isArray(arr)) {
+            arr.forEach(oldP => {
+              if (oldP && oldP.photo) {
+                photoMap.set(oldP.id, oldP.photo);
+                photoMap.set(oldP.name.trim().toLowerCase(), oldP.photo);
+              }
+            });
+          }
+        });
+
+        state.players = structuredClone(INITIAL_ROSTER_DATA).map(p => {
+          const rescuedPhoto = photoMap.get(p.id) || photoMap.get(p.name.trim().toLowerCase()) || p.photo || '';
+          return normalizePlayer({ ...p, photo: rescuedPhoto });
+        });
+        await idbSet(IDB_PLAYERS_KEY, state.players);
+      }
+
+      const savedBuilder = await idbGet(IDB_BUILDER_KEY);
+      if (savedBuilder) {
+        if (savedBuilder.budget) state.budget = savedBuilder.budget;
+        if (savedBuilder.currency) state.currency = savedBuilder.currency;
+        if (savedBuilder.formation && FORMATIONS[savedBuilder.formation]) state.formation = savedBuilder.formation;
+        if (savedBuilder.lineup) state.lineup = savedBuilder.lineup;
+      }
+
+      sanitizeLineupPositions(true);
+
+      const storedFbRaw = localStorage.getItem(FB_CONFIG_KEY);
+      const fbCfg = EMBEDDED_FIREBASE_CONFIG || (storedFbRaw ? JSON.parse(storedFbRaw) : null);
+      if (fbCfg && fbCfg.apiKey && fbCfg.projectId) {
+        state.firebaseConfig = fbCfg;
+        initFirebaseSync(fbCfg, true);
+      }
+    }
+
+    function reapplyBalancedSalariesKeepPhotos() {
+      const baseById = new Map(INITIAL_ROSTER_DATA.map(b => [b.id, b]));
+      const baseByName = new Map(INITIAL_ROSTER_DATA.map(b => [b.name.trim().toLowerCase(), b]));
+
+      let updatedCount = 0;
+      state.players = state.players.map(p => {
+        const ref = baseById.get(p.id) || baseByName.get(p.name.trim().toLowerCase());
+        if (ref) {
+          updatedCount++;
+          return normalizePlayer({
+            ...p,
+            value: ref.value,
+            isNewGen: ref.isNewGen,
+            primaryPos: ref.primaryPos,
+            secondaryPos: [...ref.secondaryPos],
+            roleDetail: ref.roleDetail,
+            tags: [...ref.tags],
+          });
+        }
+        return normalizePlayer(p);
+      });
+
+      sanitizeLineupPositions(false);
+      saveAllState();
+      renderRosterView();
+      renderBuilderView();
+      showToast(`Base salarial e posições reaplicadas em ${updatedCount} jogadores (fotos mantidas)!`, 'success');
+    }
+
+    // =========================================================================
+    // 4. SINCRONIZAÇÃO OPCIONAL COM FIREBASE FIRESTORE
+    // =========================================================================
+    function openFirebaseModal() {
+      if (state.firebaseConfig) {
+        document.getElementById('firebaseConfigTextarea').value =
+          `const firebaseConfig = ${JSON.stringify(state.firebaseConfig, null, 2)};`;
+      }
+      openModal('firebaseModal');
+    }
+
+    function parseFirebaseConfigInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const firstBrace = trimmed.indexOf('{');
+      const lastBrace = trimmed.lastIndexOf('}');
+      if (firstBrace === -1 || lastBrace === -1) return null;
+      const objStr = trimmed.slice(firstBrace, lastBrace + 1);
+      try {
+        return Function('"use strict"; return (' + objStr + ');')();
+      } catch {
+        return null;
+      }
+    }
+
+    async function saveAndConnectFirebase() {
+      const raw = document.getElementById('firebaseConfigTextarea').value;
+      const parsed = parseFirebaseConfigInput(raw);
+      if (!parsed || !parsed.apiKey || !parsed.projectId) {
+        showToast('Cole um objeto firebaseConfig válido (com apiKey e projectId).', 'error');
+        return;
+      }
+      state.firebaseConfig = parsed;
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+      closeModal('firebaseModal');
+      await initFirebaseSync(parsed, false);
+    }
+
+    async function disconnectFirebase() {
+      state.firebaseConfig = null;
+      state.cloudConnected = false;
+      state.firestoreDb = null;
+      localStorage.removeItem(FB_CONFIG_KEY);
+      updateCloudBadge();
+      closeModal('firebaseModal');
+      showToast('Nuvem desconectada. Usando IndexedDB local.', 'info');
+    }
+
+    function updateCloudBadge() {
+      const badge = document.getElementById('cloudStatusBadge');
+      if (state.cloudConnected) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#00e5ff] animate-pulse"></span> Nuvem Online`;
+        badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-cyan-950 border border-[#00e5ff]/40 text-[#00e5ff] text-[10px] font-bold';
+      } else {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Local DB`;
+        badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[10px] font-bold';
+      }
+    }
+
+    async function initFirebaseSync(cfg, silent = false) {
+      try {
+        const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+
+        const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+        const db = fsMod.getFirestore(app);
+        state.firestoreDb = { db, fsMod };
+        state.cloudConnected = true;
+        updateCloudBadge();
+
+        const colRef = fsMod.collection(db, 'rpg_players_v5');
+        const snap = await fsMod.getDocs(colRef);
+        if (snap.empty) {
+          await pushPlayersToCloud();
+        }
+
+        fsMod.onSnapshot(colRef, (snapshot) => {
+          if (snapshot.empty) return;
+          const cloudList = [];
+          snapshot.forEach(doc => cloudList.push(normalizePlayer(doc.data())));
+          if (cloudList.length > 0) {
+            state.players = cloudList;
+            sanitizeLineupPositions(true);
+            idbSet(IDB_PLAYERS_KEY, state.players);
+            renderBuilderView();
+            if (state.activeTab === 'roster') renderRosterView();
+          }
+        });
+
+        if (!silent) showToast('Conectado ao Firebase! Alterações sincronizadas para todos.', 'success');
+      } catch (err) {
+        console.error(err);
+        state.cloudConnected = false;
+        updateCloudBadge();
+        if (!silent) showToast('Erro ao conectar Firebase. Verifique se o Firestore está em modo de teste.', 'error');
+      }
+    }
+
+    async function pushPlayersToCloud() {
+      if (!state.cloudConnected || !state.firestoreDb) return;
+      const { db, fsMod } = state.firestoreDb;
+      try {
+        await Promise.all(
+          state.players.map(p => fsMod.setDoc(fsMod.doc(db, 'rpg_players_v5', p.id), p))
+        );
+      } catch (e) {
+        console.error('Erro ao enviar para nuvem:', e);
+      }
+    }
+
+    // =========================================================================
+    // 5. EXPORTAR HTML PRONTO (COM FOTOS EMBUTIDAS PARA GITHUB PAGES)
+    // =========================================================================
+    function exportStandaloneHtml() {
+      const currentHtml = document.documentElement.outerHTML;
+      const startMarker = '// EMBEDDED_DATA_START';
+      const endMarker = '// EMBEDDED_DATA_END';
+      const sIdx = currentHtml.indexOf(startMarker);
+      const eIdx = currentHtml.indexOf(endMarker);
+
+      if (sIdx === -1 || eIdx === -1) {
+        showToast('Não foi possível empacotar o HTML.', 'error');
+        return;
+      }
+
+      const serializedPlayers = JSON.stringify(state.players, null, 2);
+      const serializedFb = state.firebaseConfig ? JSON.stringify(state.firebaseConfig, null, 2) : 'null';
+
+      const replacement = `${startMarker}\n    const INITIAL_ROSTER_DATA = ${serializedPlayers};\n    const EMBEDDED_FIREBASE_CONFIG = ${serializedFb};\n    `;
+      const finalHtml = '<!DOCTYPE html>\n' + currentHtml.slice(0, sIdx) + replacement + currentHtml.slice(eIdx);
+
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('index.html pronto baixado com fotos, posições e salários!', 'success');
+    }
+
+    // =========================================================================
+    // 6. CÁLCULOS DO LEILÃO, ORÇAMENTO E QUÍMICA (0% A 100%)
+    // =========================================================================
+    function formatMoney(valM) {
+      const num = Number(valM) || 0;
+      const formatted = num.toLocaleString('pt-BR');
+      return `${state.currency}${formatted}M`;
+    }
+
+    function getSharedTags(pA, pB) {
+      if (!pA || !pB) return [];
+      const bLower = (pB.tags || []).map(t => t.trim().toLowerCase());
+      const shared = [];
+      (pA.tags || []).forEach(t => {
+        const clean = t.trim();
+        const low = clean.toLowerCase();
+        if (clean && bLower.includes(low) && !shared.some(s => s.toLowerCase() === low)) {
+          shared.push(clean);
+        }
+      });
+      return shared;
+    }
+
+    function evaluateLineup() {
+      const form = FORMATIONS[state.formation];
+      let spent = 0;
+      let count = 0;
+      let primaryCount = 0;
+      let secondaryCount = 0;
+
+      form.slots.forEach((slot, idx) => {
+        const p = getPlayerById(state.lineup[idx]);
+        if (p) {
+          spent += Number(p.value) || 0;
+          count++;
+          const fit = getPositionFit(p, slot.category);
+          if (fit === 'primary') primaryCount++;
+          else if (fit === 'secondary') secondaryCount++;
+        }
+      });
+
+      const maxPossiblePoints = form.links.length * 3;
+      let earnedPoints = 0;
+      const linksDetail = [];
+
+      form.links.forEach(([a, b]) => {
+        const pA = getPlayerById(state.lineup[a]);
+        const pB = getPlayerById(state.lineup[b]);
+        if (pA && pB) {
+          const shared = getSharedTags(pA, pB);
+          const sharedCount = shared.length;
+          let level = 'none';
+          let pts = 0;
+          if (sharedCount >= 3) {
+            level = 'reaction';
+            pts = 3;
+          } else if (sharedCount === 2) {
+            level = 'good';
+            pts = 2;
+          } else if (sharedCount === 1) {
+            level = 'normal';
+            pts = 1;
+          }
+          earnedPoints += pts;
+          if (pts > 0) {
+            linksDetail.push({ a, b, pA, pB, shared, level, pts });
+          }
+        }
+      });
+
+      const chemPercent = maxPossiblePoints > 0 ? Math.min(100, Math.round((earnedPoints / maxPossiblePoints) * 100)) : 0;
+      const remaining = state.budget - spent;
+
+      return { spent, remaining, chemPercent, count, primaryCount, secondaryCount, linksDetail };
+    }
+
+    // =========================================================================
+    // 7. CONTROLES DE ORÇAMENTO, FORMAÇÃO E CARREGAR CLUBE
+    // =========================================================================
+    function setCurrency(curr) {
+      state.currency = curr;
+      saveAllState();
+      renderBuilderView();
+      if (state.activeTab === 'roster') renderRosterView();
+    }
+
+    function setBudgetPreset(amount) {
+      state.budget = amount;
+      document.getElementById('customBudgetInput').value = '';
+      saveAllState();
+      renderBuilderView();
+    }
+
+    document.getElementById('customBudgetInput').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      if (val > 0) {
+        state.budget = val;
+        saveAllState();
+        renderBuilderView();
+      }
+    });
+
+    function setFormation(formName) {
+      if (!FORMATIONS[formName]) return;
+      state.formation = formName;
+      sanitizeLineupPositions(false);
+      saveAllState();
+      renderBuilderView();
+    }
+
+    function loadClubPreset(clubName) {
+      const sel = document.getElementById('clubPresetSelect');
+      if (!clubName || !CLUB_PRESETS_4141[clubName]) return;
+
+      state.formation = '4-1-4-1';
+      state.lineup = {};
+      const ids = CLUB_PRESETS_4141[clubName];
+      const form = FORMATIONS['4-1-4-1'];
+      ids.forEach((pid, idx) => {
+        const p = getPlayerById(pid);
+        if (p && form.slots[idx] && getPositionFit(p, form.slots[idx].category)) {
+          state.lineup[idx] = pid;
+        }
+      });
+
+      sel.value = '';
+      saveAllState();
+      renderBuilderView();
+      const stats = evaluateLineup();
+      showToast(`${clubName} escalado! Folha total: ${formatMoney(stats.spent)}`, 'info');
+    }
+
+    function clearLineup() {
+      state.lineup = {};
+      saveAllState();
+      renderBuilderView();
+      showToast('Campo limpo!', 'info');
+    }
+
+    function removeSlotPlayer(e, slotIdx) {
+      e.stopPropagation();
+      delete state.lineup[slotIdx];
+      saveAllState();
+      renderBuilderView();
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DO CAMPO & PAINEL DO MONTADOR
+    // =========================================================================
+    function renderBuilderView() {
+      document.getElementById('navRosterCount').textContent = state.players.length;
+
+      // Botões de Moeda
+      document.querySelectorAll('.curr-btn').forEach(btn => {
+        const active = btn.dataset.curr === state.currency;
+        btn.className = `curr-btn px-2 py-0.5 rounded text-xs font-extrabold transition ${
+          active ? 'bg-[#00e5ff] text-[#090d16]' : 'text-slate-400 hover:text-white'
+        }`;
+      });
+
+      // Botões de Orçamento
+      document.querySelectorAll('.budget-btn').forEach(btn => {
+        const val = Number(btn.dataset.budget);
+        btn.textContent = formatMoney(val);
+        const active = state.budget === val && !document.getElementById('customBudgetInput').value;
+        btn.className = `budget-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-display font-bold border transition ${
+          active
+            ? 'bg-[#00e5ff]/20 border-[#00e5ff] text-[#00e5ff] shadow-sm shadow-cyan-500/20'
+            : 'bg-[#090d16] border-[#1e293b] text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      // Botões de Formação
+      document.querySelectorAll('.form-btn').forEach(btn => {
+        const active = btn.dataset.form === state.formation;
+        btn.className = `form-btn py-1.5 px-2 rounded-xl text-xs font-display font-bold border transition ${
+          active
+            ? 'bg-[#00e5ff] border-[#00e5ff] text-[#090d16]'
+            : 'bg-[#090d16] border-[#1e293b] text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      document.getElementById('pitchFormationTitle').textContent = state.formation;
+
+      const stats = evaluateLineup();
+      document.getElementById('statSpent').textContent = formatMoney(stats.spent);
+      document.getElementById('statChem').textContent = `${stats.chemPercent}%`;
+      document.getElementById('statCount').textContent = `${stats.count} / 11`;
+      document.getElementById('statPosBreakdown').textContent = `${stats.primaryCount}★ Prin • ${stats.secondaryCount}🔄 Var`;
+
+      const remEl = document.getElementById('statRemaining');
+      const remBox = document.getElementById('statRemainingBox');
+      if (stats.remaining < 0) {
+        remEl.textContent = `-${formatMoney(Math.abs(stats.remaining))}`;
+        remEl.className = 'font-display text-2xl sm:text-3xl font-bold text-red-400 leading-tight';
+        remBox.className = 'bg-red-950/35 border border-red-500/50 rounded-xl p-3 transition';
+      } else {
+        remEl.textContent = formatMoney(stats.remaining);
+        remEl.className = 'font-display text-2xl sm:text-3xl font-bold text-emerald-400 leading-tight';
+        remBox.className = 'bg-[#090d16] border border-[#1e293b] rounded-xl p-3 transition';
+      }
+
+      renderPitchGraphics(stats.linksDetail);
+      renderActiveLinksPanel(stats.linksDetail);
+    }
+
+    function renderPitchGraphics(linksDetail) {
+      const form = FORMATIONS[state.formation];
+      const svg = document.getElementById('chemLinesSvg');
+      const container = document.getElementById('pitchSlotsContainer');
+
+      svg.innerHTML = form.links.map(([a, b]) => {
+        const sA = form.slots[a];
+        const sB = form.slots[b];
+        const detail = linksDetail.find(d => (d.a === a && d.b === b) || (d.a === b && d.b === a));
+
+        let stroke = 'rgba(148, 163, 184, 0.2)';
+        let width = '0.55';
+        let dash = '1.4 1.4';
+        let filter = '';
+
+        if (detail) {
+          dash = 'none';
+          if (detail.level === 'reaction') {
+            stroke = '#00e5ff';
+            width = '1.15';
+            filter = 'style="filter: drop-shadow(0 0 3px #00e5ff);"';
+          } else if (detail.level === 'good') {
+            stroke = '#10b981';
+            width = '0.95';
+          } else {
+            stroke = '#facc15';
+            width = '0.8';
+          }
+        }
+
+        return `<line x1="${sA.x}" y1="${sA.y}" x2="${sB.x}" y2="${sB.y}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" stroke-linecap="round" ${filter} />`;
+      }).join('');
+
+      container.innerHTML = form.slots.map((slot, idx) => {
+        const p = getPlayerById(state.lineup[idx]);
+        if (!p) {
+          return `
+            <button onclick="openPickerForSlot(${idx})" style="left:${slot.x}%; top:${slot.y}%;"
+              class="slot-node absolute flex flex-col items-center cursor-pointer focus:outline-none group">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#090d16]/90 border-2 border-dashed border-slate-500 group-hover:border-[#00e5ff] group-hover:bg-cyan-950/70 flex flex-col items-center justify-center shadow-lg transition">
+                <span class="text-[#00e5ff] text-base font-black leading-none">+</span>
+                <span class="font-display text-xs font-bold text-white tracking-wider">${slot.label}</span>
+              </div>
+            </button>
+          `;
+        }
+
+        const fit = getPositionFit(p, slot.category);
+        const isSecondaryFit = fit === 'secondary';
+        const isNG11 = Boolean(p.isNewGen);
+        const aura = isNG11 ? '#facc15' : (p.color || '#00e5ff');
+
+        const avatarHtml = p.photo
+          ? `<img src="${p.photo}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+             <div style="display:none; background:${aura}30" class="w-full h-full items-center justify-center font-display font-bold text-white text-base">${getInitials(p.name)}</div>`
+          : `<div style="background: linear-gradient(135deg, ${aura}45, #090d16)" class="w-full h-full flex items-center justify-center font-display font-bold text-white text-base sm:text-lg">${getInitials(p.name)}</div>`;
+
+        return `
+          <div onclick="openPickerForSlot(${idx})" style="left:${slot.x}%; top:${slot.y}%;"
+            class="slot-node absolute flex flex-col items-center w-24 sm:w-28 cursor-pointer select-none group">
+            <div class="relative">
+              <div style="border-color:${aura}; box-shadow: 0 0 16px ${isNG11 ? 'rgba(250,204,21,0.65)' : aura + '55'};"
+                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-[2.5px] overflow-hidden bg-[#090d16]">
+                ${avatarHtml}
+              </div>
+
+              <!-- Botão Remover Vaga -->
+              <button onclick="removeSlotPlayer(event, ${idx})" title="Remover do campo"
+                class="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 hover:bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow transition">
+                ✕
+              </button>
+
+              ${isNG11 ? `
+                <span title="New Gen 11" class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 rounded-full bg-amber-400 text-[#090d16] font-display text-[9px] font-bold uppercase shadow">
+                  👑 NG11
+                </span>
+              ` : p.number ? `
+                <span class="absolute -top-1 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#090d16] border border-slate-600 font-display text-[11px] font-bold text-white flex items-center justify-center shadow">
+                  #${p.number}
+                </span>
+              ` : ''}
+
+              <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 rounded bg-[#090d16] border ${isSecondaryFit ? 'border-indigo-400 text-indigo-300' : 'border-emerald-500/70 text-emerald-300'} font-display text-[10px] font-bold uppercase whitespace-nowrap">
+                ${slot.label}${isSecondaryFit ? ' 🔄' : ''}
+              </span>
+            </div>
+
+            <!-- Placa Nome + Valor + Selo Variada -->
+            <div class="mt-1.5 px-2 py-0.5 rounded-lg bg-[#090d16]/95 border ${isSecondaryFit ? 'border-indigo-400/70' : isNG11 ? 'border-amber-400/70' : 'border-[#1e293b]'} shadow-md max-w-[106px] sm:max-w-[122px] text-center">
+              <p class="text-[10px] sm:text-[11px] font-extrabold text-white truncate leading-tight">${p.name}</p>
+              <div class="flex items-center justify-center gap-1">
+                <span class="font-display text-[11px] font-bold ${isNG11 ? 'text-amber-300' : 'text-[#00e5ff]'} leading-tight">${formatMoney(p.value)}</span>
+                ${isSecondaryFit ? `<span class="px-1 rounded bg-indigo-500/25 text-indigo-300 text-[8px] font-extrabold">VAR</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActiveLinksPanel(linksDetail) {
+      const box = document.getElementById('activeLinksList');
+      if (linksDetail.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 italic">Escale jogadores adjacentes do mesmo clube ou projeto (Blue Lock, Red Key, Silver Vain, Green Chain) para gerar ligações.</p>`;
+        return;
+      }
+
+      const sorted = [...linksDetail].sort((x, y) => y.pts - x.pts);
+      box.innerHTML = sorted.map(item => {
+        const badgeStyle = item.level === 'reaction'
+          ? 'border-[#00e5ff]/40 text-[#00e5ff] bg-[#00e5ff]/10'
+          : item.level === 'good'
+          ? 'border-[#10b981]/40 text-[#10b981] bg-[#10b981]/10'
+          : 'border-[#facc15]/40 text-[#facc15] bg-[#facc15]/10';
+        const label = item.level === 'reaction' ? '⚡ Reação' : item.level === 'good' ? '🟢 Boa' : '🟡 Ligação';
+
+        return `
+          <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-200 truncate">${item.pA.name.split(' ')[0]} ↔ ${item.pB.name.split(' ')[0]}</span>
+              <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold shrink-0 ${badgeStyle}">${label}</span>
+            </div>
+            <p class="text-[10px] text-slate-400 truncate">Em comum: ${item.shared.join(', ')}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. MODAL DE ESCOLHA DE JOGADOR (TRAVA ESTRITA + ABAS DE ELEGIBILIDADE)
+    // =========================================================================
+    function openPickerForSlot(slotIdx) {
+      state.activeSlotIndex = slotIdx;
+      state.pickerEligibilityTab = 'ALL_ELIGIBLE';
+      const slot = FORMATIONS[state.formation].slots[slotIdx];
+      document.getElementById('pickerModalTitle').textContent = `Escalar Jogador — ${slot.label} (Exige ${slot.category})`;
+      document.getElementById('pickerSearchInput').value = '';
+      renderPickerList();
+      openModal('pickerModal');
+    }
+
+    function setPickerEligibilityTab(tab) {
+      state.pickerEligibilityTab = tab;
+      renderPickerList();
+    }
+
+    function renderPickerList() {
+      const slotIdx = state.activeSlotIndex;
+      if (slotIdx === null) return;
+      const form = FORMATIONS[state.formation];
+      const slot = form.slots[slotIdx];
+      const search = document.getElementById('pickerSearchInput').value.trim().toLowerCase();
+      const tagFilter = document.getElementById('pickerTagFilter').value;
+      const sortMode = document.getElementById('pickerSortSelect').value;
+
+      const neighbors = [];
+      form.links.forEach(([a, b]) => {
+        if (a === slotIdx) neighbors.push(b);
+        if (b === slotIdx) neighbors.push(a);
+      });
+
+      const usedIds = new Set(
+        Object.entries(state.lineup)
+          .filter(([k]) => Number(k) !== slotIdx)
+          .map(([, pid]) => pid)
+      );
+
+      // Base sem os jogadores já escalados em outras vagas
+      const availablePool = state.players.filter(p => {
+        if (usedIds.has(p.id)) return false;
+        if (search) {
+          const hay = `${p.name} ${p.roleDetail || ''} #${p.number || ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        if (tagFilter !== 'ALL' && !(p.tags || []).includes(tagFilter)) return false;
+        return true;
+      });
+
+      // Contadores para as abas do modal
+      let countEligible = 0, countPrimary = 0, countSecondary = 0, countBlocked = 0;
+      availablePool.forEach(p => {
+        const fit = getPositionFit(p, slot.category);
+        if (fit === 'primary') { countEligible++; countPrimary++; }
+        else if (fit === 'secondary') { countEligible++; countSecondary++; }
+        else { countBlocked++; }
+      });
+
+      document.querySelectorAll('.ptab-btn').forEach(btn => {
+        const t = btn.dataset.ptab;
+        if (t === 'ALL_ELIGIBLE') btn.textContent = `Todos Elegíveis (${countEligible})`;
+        if (t === 'PRIMARY') btn.textContent = `★ Posição Principal (${countPrimary})`;
+        if (t === 'SECONDARY') btn.textContent = `🔄 Posição Variada (${countSecondary})`;
+        if (t === 'BLOCKED') btn.textContent = `🔒 Ver Bloqueados (${countBlocked})`;
+
+        const active = state.pickerEligibilityTab === t;
+        btn.className = `ptab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+          active
+            ? t === 'BLOCKED'
+              ? 'bg-red-500/20 border-red-400 text-red-200'
+              : 'bg-[#00e5ff] border-[#00e5ff] text-[#090d16]'
+            : 'bg-[#111827] border-[#1e293b] text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      let candidates = availablePool.map(p => {
+        const fit = getPositionFit(p, slot.category); // 'primary' | 'secondary' | null
+        let chemGain = 0;
+        neighbors.forEach(nIdx => {
+          const np = getPlayerById(state.lineup[nIdx]);
+          if (np) {
+            const cnt = getSharedTags(p, np).length;
+            if (cnt >= 3) chemGain += 3;
+            else if (cnt === 2) chemGain += 2;
+            else if (cnt === 1) chemGain += 1;
+          }
+        });
+        return { player: p, fit, chemGain };
+      }).filter(item => {
+        if (state.pickerEligibilityTab === 'ALL_ELIGIBLE') return item.fit !== null;
+        if (state.pickerEligibilityTab === 'PRIMARY') return item.fit === 'primary';
+        if (state.pickerEligibilityTab === 'SECONDARY') return item.fit === 'secondary';
+        if (state.pickerEligibilityTab === 'BLOCKED') return item.fit === null;
+        return true;
+      });
+
+      candidates.sort((a, b) => {
+        if (sortMode === 'VAL_DESC') return b.player.value - a.player.value;
+        if (sortMode === 'VAL_ASC') return a.player.value - b.player.value;
+        // Prioriza Principal sobre Variada, depois Química, depois Salário
+        const fitRank = { primary: 2, secondary: 1, null: 0 };
+        if (fitRank[b.fit] !== fitRank[a.fit]) return fitRank[b.fit] - fitRank[a.fit];
+        if (b.chemGain !== a.chemGain) return b.chemGain - a.chemGain;
+        return b.player.value - a.player.value;
+      });
+
+      const listEl = document.getElementById('pickerPlayersList');
+      if (candidates.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-400">Nenhum jogador encontrado nesta categoria com os filtros atuais.</div>`;
+        return;
+      }
+
+      const currentSlotPlayer = getPlayerById(state.lineup[slotIdx]);
+      const stats = evaluateLineup();
+      const baseSpentWithoutSlot = stats.spent - (currentSlotPlayer ? currentSlotPlayer.value : 0);
+
+      listEl.innerHTML = candidates.map(({ player: p, fit, chemGain }) => {
+        const isBlocked = fit === null;
+        const wouldExceed = baseSpentWithoutSlot + p.value > state.budget;
+        const isNG11 = Boolean(p.isNewGen);
+        const aura = isNG11 ? '#facc15' : (p.color || '#00e5ff');
+
+        const avatar = p.photo
+          ? `<img src="${p.photo}" class="w-12 h-12 rounded-full object-cover border-2 shrink-0 ${isBlocked ? 'grayscale opacity-60' : ''}" style="border-color:${aura}" />`
+          : `<div class="w-12 h-12 rounded-full flex items-center justify-center font-display font-bold text-lg text-white border-2 shrink-0 ${isBlocked ? 'opacity-50' : ''}" style="border-color:${aura}; background:${aura}28">${getInitials(p.name)}</div>`;
+
+        const fitBadge = fit === 'primary'
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">★ PRINCIPAL (${p.primaryPos})</span>`
+          : fit === 'secondary'
+          ? `<span class="px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[10px] font-extrabold">🔄 VARIADA (Origem: ${p.primaryPos})</span>`
+          : `<span class="px-2 py-0.5 rounded bg-red-950/70 border border-red-500/30 text-red-300 text-[10px] font-extrabold">🔒 Bloqueado (${p.primaryPos}${p.secondaryPos.length ? '/' + p.secondaryPos.join('/') : ''})</span>`;
+
+        if (isBlocked) {
+          return `
+            <div title="Não atua nesta posição"
+              class="text-left bg-[#090d16]/60 border border-[#1e293b]/70 rounded-2xl p-3 flex items-center justify-between gap-3 opacity-60 cursor-not-allowed select-none">
+              <div class="flex items-center gap-3 min-w-0">
+                ${avatar}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h4 class="font-display text-base sm:text-lg font-bold text-slate-300 truncate">${p.name}</h4>
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${fitBadge}
+                    <span class="text-[10px] text-slate-500 font-semibold">${p.roleDetail || ''}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="block font-display text-base font-bold text-slate-400">${formatMoney(p.value)}</span>
+                <span class="text-[10px] font-bold text-red-400">🔒 Não atua em ${slot.category}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <button onclick="assignPlayerToActiveSlot('${p.id}')"
+            class="text-left bg-[#090d16] hover:bg-slate-900 border ${fit === 'secondary' ? 'border-indigo-500/40' : isNG11 ? 'border-amber-400/50' : 'border-[#1e293b]'} hover:border-[#00e5ff] rounded-2xl p-3 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              ${avatar}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  ${isNG11 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400 text-[#090d16] font-display text-[10px] font-bold">👑 NG11</span>` : ''}
+                  <h4 class="font-display text-base sm:text-lg font-bold text-white truncate">${p.name}</h4>
+                </div>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  ${fitBadge}
+                  <span class="text-[10px] text-slate-400 font-semibold">${p.roleDetail || ''}</span>
+                </div>
+                <p class="text-[10px] text-slate-500 truncate mt-0.5">${(p.tags || []).filter(t => t !== 'Projeto Quimera' && t !== 'New Gen 11').slice(0, 2).join(' • ')}</p>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <span class="block font-display text-lg font-bold ${wouldExceed ? 'text-red-400' : isNG11 ? 'text-amber-300' : 'text-[#00e5ff]'}">
+                ${formatMoney(p.value)}
+              </span>
+              ${chemGain > 0
+                ? `<span class="text-[10px] font-extrabold text-emerald-400">+${chemGain} pts química</span>`
+                : `<span class="text-[10px] text-slate-500">${wouldExceed ? 'Estoura teto' : '0 pts química'}</span>`
+              }
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function assignPlayerToActiveSlot(playerId) {
+      if (state.activeSlotIndex === null) return;
+      const slot = FORMATIONS[state.formation].slots[state.activeSlotIndex];
+      const p = getPlayerById(playerId);
+
+      // Dupla trava de segurança
+      if (!p || !slot || !getPositionFit(p, slot.category)) {
+        showToast(`Bloqueado: ${p ? p.name : 'Jogador'} não atua como ${slot ? slot.category : 'nessa vaga'}!`, 'error');
+        return;
+      }
+
+      state.lineup[state.activeSlotIndex] = playerId;
+      state.activeSlotIndex = null;
+      saveAllState();
+      closeModal('pickerModal');
+      renderBuilderView();
+    }
+
+    // =========================================================================
+    // 10. EXPORTAÇÃO PNG EM ALTA RESOLUÇÃO (CANVAS 2D)
+    // =========================================================================
+    async function openExportPngModal() {
+      const W = 1080;
+      const H = 1340;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const stats = evaluateLineup();
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cabeçalho
+      ctx.fillStyle = '#111827';
+      drawRoundRect(ctx, 36, 32, W - 72, 138, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 36px Oswald, sans-serif';
+      ctx.fillText('MONTADOR DE LEILÃO — LIGA NEO & QUIMERA', 66, 84);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText(`Formação: ${state.formation}   •   Orçamento: ${formatMoney(state.budget)}   •   Gasto: ${formatMoney(stats.spent)}`, 66, 128);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText('QUÍMICA DO TIME', W - 66, 72);
+
+      ctx.fillStyle = '#00e5ff';
+      ctx.font = '700 54px Oswald, sans-serif';
+      ctx.fillText(`${stats.chemPercent}%`, W - 66, 132);
+
+      // Campo
+      const px = 36, py = 192, pw = W - 72, ph = 1020;
+      const grad = ctx.createLinearGradient(px, py, px, py + ph);
+      grad.addColorStop(0, '#0b2923');
+      grad.addColorStop(0.5, '#091f20');
+      grad.addColorStop(1, '#07191d');
+      ctx.fillStyle = grad;
+      drawRoundRect(ctx, px, py, pw, ph, 26);
+      ctx.fill();
+
+      ctx.save();
+      drawRoundRect(ctx, px, py, pw, ph, 26);
+      ctx.clip();
+      for (let y = py; y < py + ph; y += 88) {
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+        ctx.fillRect(px, y, pw, 44);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.lineWidth = 3;
+      drawRoundRect(ctx, px, py, pw, ph, 26);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 2.5;
+      const pad = 32;
+      ctx.strokeRect(px + pad, py + pad, pw - pad * 2, ph - pad * 2);
+      ctx.beginPath();
+      ctx.moveTo(px + pad, py + ph / 2);
+      ctx.lineTo(px + pw - pad, py + ph / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + ph / 2, 95, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeRect(px + pw * 0.22, py + pad, pw * 0.56, 140);
+      ctx.strokeRect(px + pw * 0.22, py + ph - pad - 140, pw * 0.56, 140);
+
+      const form = FORMATIONS[state.formation];
+
+      form.links.forEach(([a, b]) => {
+        const sA = form.slots[a], sB = form.slots[b];
+        const x1 = px + (sA.x / 100) * pw, y1 = py + (sA.y / 100) * ph;
+        const x2 = px + (sB.x / 100) * pw, y2 = py + (sB.y / 100) * ph;
+        const detail = stats.linksDetail.find(d => (d.a === a && d.b === b) || (d.a === b && d.b === a));
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        if (detail) {
+          if (detail.level === 'reaction') {
+            ctx.strokeStyle = '#00e5ff';
+            ctx.lineWidth = 6;
+            ctx.shadowColor = '#00e5ff';
+            ctx.shadowBlur = 12;
+          } else if (detail.level === 'good') {
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 5;
+          } else {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 4;
+          }
+        } else {
+          ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([10, 8]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const loadedImgs = {};
+      await Promise.all(form.slots.map(async (_, idx) => {
+        const p = getPlayerById(state.lineup[idx]);
+        if (p && p.photo) {
+          try {
+            loadedImgs[idx] = await loadImgElement(p.photo);
+          } catch (_) {}
+        }
+      }));
+
+      form.slots.forEach((slot, idx) => {
+        const cx = px + (slot.x / 100) * pw;
+        const cy = py + (slot.y / 100) * ph;
+        const p = getPlayerById(state.lineup[idx]);
+        const r = 44;
+
+        if (!p) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(9, 13, 22, 0.85)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 6]);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 18px Oswald, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(slot.label, cx, cy + 6);
+          ctx.restore();
+          return;
+        }
+
+        const fit = getPositionFit(p, slot.category);
+        const isSecondaryFit = fit === 'secondary';
+        const isNG11 = Boolean(p.isNewGen);
+        const aura = isNG11 ? '#facc15' : (p.color || '#00e5ff');
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#090d16';
+        ctx.shadowColor = aura;
+        ctx.shadowBlur = isNG11 ? 22 : 14;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+        if (loadedImgs[idx]) {
+          ctx.drawImage(loadedImgs[idx], cx - r, cy - r, r * 2, r * 2);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 28px Oswald, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(getInitials(p.name), cx, cy + 10);
+        }
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = aura;
+        ctx.lineWidth = isNG11 ? 5.5 : 4.5;
+        ctx.stroke();
+
+        // Placa Nome + Valor + Tag VAR
+        const bw = 172, bh = 52;
+        const bx = cx - bw / 2, by = cy + r + 7;
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.95)';
+        drawRoundRect(ctx, bx, by, bw, bh, 10);
+        ctx.fill();
+        ctx.strokeStyle = isSecondaryFit ? '#818cf8' : isNG11 ? '#facc15' : '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 15px Inter, sans-serif';
+        const shortName = p.name.length > 13 ? p.name.slice(0, 12) + '…' : p.name;
+        ctx.fillText(`${shortName} (${slot.label})`, cx, by + 21);
+
+        ctx.fillStyle = isNG11 ? '#facc15' : '#00e5ff';
+        ctx.font = '700 17px Oswald, sans-serif';
+        ctx.fillText(`${isNG11 ? '👑 ' : ''}${formatMoney(p.value)}${isSecondaryFit ? ' • VAR' : ''}`, cx, by + 42);
+      });
+
+      // Rodapé
+      ctx.fillStyle = '#111827';
+      drawRoundRect(ctx, 36, H - 96, W - 72, 64, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = stats.remaining < 0 ? '#f87171' : '#34d399';
+      ctx.font = '800 20px Inter, sans-serif';
+      const saldoTxt = stats.remaining < 0
+        ? `Excedido: -${formatMoney(Math.abs(stats.remaining))}`
+        : `Sobra: ${formatMoney(stats.remaining)}`;
+      ctx.fillText(`${saldoTxt}   •   Escalados: ${stats.count}/11   •   ${stats.primaryCount}★ Principal / ${stats.secondaryCount}🔄 Variada`, 66, H - 56);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      state.lastExportDataUrl = dataUrl;
+
+      document.getElementById('exportedPngPreview').src = dataUrl;
+      const dlLink = document.getElementById('manualDownloadLink');
+      dlLink.href = dataUrl;
+      dlLink.download = `leilao-liga-neo-${state.formation}.png`;
+      openModal('exportPngModal');
+    }
+
+    async function copyExportedImageToClipboard() {
+      if (!state.lastExportDataUrl) return;
+      try {
+        const res = await fetch(state.lastExportDataUrl);
+        const blob = await res.blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('Imagem PNG copiada para a área de transferência!', 'success');
+      } catch {
+        showToast('Segure ou clique com o botão direito na imagem acima para salvar.', 'info');
+      }
+    }
+
+    function copyLineupText() {
+      const stats = evaluateLineup();
+      const form = FORMATIONS[state.formation];
+      const lines = form.slots.map((slot, idx) => {
+        const p = getPlayerById(state.lineup[idx]);
+        if (!p) return `• ${slot.label}: Vazio`;
+        const fit = getPositionFit(p, slot.category);
+        const fitTag = fit === 'secondary' ? ' [VAR]' : '';
+        return `• ${slot.label}: ${p.name}${fitTag} — ${formatMoney(p.value)}${p.isNewGen ? ' [NEW GEN 11]' : ''}`;
+      });
+
+      const text = [
+        `⚽ **LEILÃO LIGA NEO & PROJETO QUIMERA**`,
+        `📋 Formação: **${state.formation}** | Química: **${stats.chemPercent}%** | Função: **${stats.primaryCount}★ Prin / ${stats.secondaryCount}🔄 Var**`,
+        `💰 Orçamento: **${formatMoney(state.budget)}** | Gasto: **${formatMoney(stats.spent)}** | Sobra: **${formatMoney(stats.remaining)}**`,
+        ``,
+        ...lines,
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+      showToast('Escalação e posições copiados em texto!', 'success');
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function loadImgElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // =========================================================================
+    // 11. ABA GERENCIAR ELENCO, VALORES, FOTOS (LOTE, DRAG&DROP, CTRL+V) E CRUD
+    // =========================================================================
+    function compressImageFileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 160;
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(c.toDataURL('image/jpeg', 0.84));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCardFileInput(event, playerId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const base64 = await compressImageFileToBase64(file);
+      assignPhotoToPlayer(playerId, base64);
+    }
+
+    function assignPhotoToPlayer(playerId, base64) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      p.photo = base64;
+      saveAllState();
+      renderRosterView();
+      renderBuilderView();
+      showToast(`Foto salva em ${p.name}!`, 'success');
+    }
+
+    function handleCardDragOver(e, el) {
+      e.preventDefault();
+      el.classList.add('card-drop-active');
+    }
+    function handleCardDragLeave(el) {
+      el.classList.remove('card-drop-active');
+    }
+    async function handleCardDrop(e, el, playerId) {
+      e.preventDefault();
+      el.classList.remove('card-drop-active');
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const base64 = await compressImageFileToBase64(file);
+        assignPhotoToPlayer(playerId, base64);
+      }
+    }
+
+    function focusCardForPaste(playerId) {
+      state.focusedPlayerIdForPaste = playerId;
+      renderRosterView();
+    }
+
+    document.addEventListener('paste', async (e) => {
+      if (state.activeTab !== 'roster' || !state.focusedPlayerIdForPaste) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            const base64 = await compressImageFileToBase64(file);
+            assignPhotoToPlayer(state.focusedPlayerIdForPaste, base64);
+          }
+          break;
+        }
+      }
+    });
+
+    function quickUpdatePlayerValue(playerId, rawValue) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      let val = Number(rawValue);
+      if (isNaN(val) || val < 1) val = 1;
+
+      if (!p.isNewGen && val > COMMON_VALUE_CAP) {
+        val = COMMON_VALUE_CAP;
+        showToast(`Teto máximo de ¥${COMMON_VALUE_CAP}M aplicado (apenas New Gen 11 ultrapassa).`, 'info');
+      }
+
+      p.value = val;
+      normalizePlayer(p);
+      saveAllState();
+      renderRosterView();
+      renderBuilderView();
+    }
+
+    async function handleBatchPhotoFiles(event) {
+      const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      state.batchQueue = [];
+      for (const file of files) {
+        const base64 = await compressImageFileToBase64(file);
+        const cleanFileName = file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+        const matched = state.players.find(p =>
+          cleanFileName.includes(p.name.toLowerCase()) ||
+          p.name.toLowerCase().includes(cleanFileName)
+        );
+        state.batchQueue.push({
+          fileName: file.name,
+          base64,
+          selectedPlayerId: matched ? matched.id : '',
+        });
+      }
+
+      renderBatchModalList();
+      openModal('batchUploadModal');
+      event.target.value = '';
+    }
+
+    function renderBatchModalList() {
+      const optionsHtml = [
+        `<option value="">-- Selecione o Jogador --</option>`,
+        ...state.players.map(p => `<option value="${p.id}">#${p.number || '-'} ${p.name} (${p.primaryPos} • ${formatMoney(p.value)})</option>`),
+      ].join('');
+
+      document.getElementById('batchItemsContainer').innerHTML = state.batchQueue.map((item, idx) => `
+        <div class="bg-[#090d16] border border-[#1e293b] rounded-xl p-2.5 flex items-center gap-3">
+          <img src="${item.base64}" class="w-12 h-12 rounded-full object-cover border border-[#00e5ff] shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-300 truncate">${item.fileName}</p>
+            <select onchange="state.batchQueue[${idx}].selectedPlayerId = this.value"
+              class="mt-1 w-full bg-[#111827] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-[#00e5ff]">
+              ${optionsHtml.replace(`value="${item.selectedPlayerId}"`, `value="${item.selectedPlayerId}" selected`)}
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyBatchPhotos() {
+      let count = 0;
+      state.batchQueue.forEach(item => {
+        if (item.selectedPlayerId) {
+          const p = getPlayerById(item.selectedPlayerId);
+          if (p) {
+            p.photo = item.base64;
+            count++;
+          }
+        }
+      });
+      saveAllState();
+      closeModal('batchUploadModal');
+      renderRosterView();
+      renderBuilderView();
+      showToast(`${count} foto(s) vinculada(s) e salva(s)!`, 'success');
+    }
+
+    function setRosterTierFilter(tier) {
+      state.rosterTierFilter = tier;
+      renderRosterView();
+    }
+
+    function setRosterPosFilter(pos) {
+      state.rosterPosFilter = pos;
+      renderRosterView();
+    }
+
+    document.getElementById('rosterSearchInput').addEventListener('input', (e) => {
+      state.rosterSearch = e.target.value.toLowerCase();
+      renderRosterView();
+    });
+    document.getElementById('rosterTagFilter').addEventListener('change', (e) => {
+      state.rosterTagFilter = e.target.value;
+      renderRosterView();
+    });
+    document.getElementById('rosterSortSelect').addEventListener('change', (e) => {
+      state.rosterSort = e.target.value;
+      renderRosterView();
+    });
+
+    function renderRosterView() {
+      document.getElementById('navRosterCount').textContent = state.players.length;
+
+      document.querySelectorAll('.rtier-btn').forEach(btn => {
+        const active = btn.dataset.rtier === state.rosterTierFilter;
+        if (btn.dataset.rtier === 'ALL') {
+          btn.textContent = `Todos (${state.players.length})`;
+        }
+        btn.className = `rtier-btn px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+          active
+            ? 'bg-amber-400 border-amber-400 text-[#090d16]'
+            : 'bg-[#090d16] border-[#1e293b] text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      document.querySelectorAll('.rpos-btn').forEach(btn => {
+        const active = btn.dataset.rpos === state.rosterPosFilter;
+        btn.className = `rpos-btn px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
+          active
+            ? 'bg-[#00e5ff] border-[#00e5ff] text-[#090d16]'
+            : 'bg-[#090d16] border-[#1e293b] text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      let list = state.players.filter(p => {
+        if (state.rosterTierFilter === 'NG11' && !p.isNewGen) return false;
+        if (state.rosterTierFilter === 'ELITE' && (p.isNewGen || p.value < 90 || p.value > 120)) return false;
+        if (state.rosterTierFilter === 'STARTERS' && (p.isNewGen || p.value < 35 || p.value > 89)) return false;
+        if (state.rosterTierFilter === 'BASE' && (p.isNewGen || p.value > 34)) return false;
+
+        if (state.rosterSearch) {
+          const hay = `${p.name} ${p.roleDetail || ''} #${p.number || ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(state.rosterSearch)) return false;
+        }
+        if (state.rosterTagFilter !== 'ALL' && !(p.tags || []).includes(state.rosterTagFilter)) return false;
+        if (state.rosterPosFilter !== 'ALL' && !getPositionFit(p, state.rosterPosFilter)) return false;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (state.rosterSort === 'VAL_DESC') return b.value - a.value;
+        if (state.rosterSort === 'VAL_ASC') return a.value - b.value;
+        if (state.rosterSort === 'CLUB') {
+          const cA = (a.tags || []).find(t => t !== 'New Gen 11' && t !== 'Projeto Quimera') || '';
+          const cB = (b.tags || []).find(t => t !== 'New Gen 11' && t !== 'Projeto Quimera') || '';
+          return cA.localeCompare(cB) || b.value - a.value;
+        }
+        return a.name.localeCompare(b.name);
+      });
+
+      const grid = document.getElementById('rosterGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400">Nenhum jogador encontrado nessa faixa ou filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const isFocused = state.focusedPlayerIdForPaste === p.id;
+        const isNG11 = Boolean(p.isNewGen);
+        const aura = isNG11 ? '#facc15' : (p.color || '#00e5ff');
+
+        const avatarHtml = p.photo
+          ? `<img src="${p.photo}" class="w-full h-full object-cover" />`
+          : `<div style="background:${aura}25" class="w-full h-full flex flex-col items-center justify-center font-display font-bold text-base text-white">
+               <span>${getInitials(p.name)}</span>
+               <span class="text-[9px] text-[#00e5ff] font-sans font-bold">+ Foto</span>
+             </div>`;
+
+        return `
+          <div onclick="focusCardForPaste('${p.id}')"
+            ondragover="handleCardDragOver(event, this)"
+            ondragleave="handleCardDragLeave(this)"
+            ondrop="handleCardDrop(event, this, '${p.id}')"
+            class="bg-[#111827] border ${isNG11 ? 'border-amber-400/50' : isFocused ? 'border-[#00e5ff]' : 'border-[#1e293b]'} hover:border-slate-500 rounded-2xl p-4 flex flex-col justify-between gap-3 transition cursor-pointer">
+            <div class="flex items-start gap-3">
+              <label onclick="event.stopPropagation()" title="Clique para subir foto"
+                style="border-color:${aura}"
+                class="w-14 h-14 rounded-full border-2 overflow-hidden bg-[#090d16] shrink-0 cursor-pointer hover:opacity-90 transition block">
+                ${avatarHtml}
+                <input type="file" accept="image/*" class="hidden" onchange="handleCardFileInput(event, '${p.id}')" />
+              </label>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <h3 class="font-display text-lg font-bold text-white truncate">
+                    ${p.number ? `<span class="text-slate-400 mr-1">#${p.number}</span>` : ''}${p.name}
+                  </h3>
+                  ${isNG11
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-[#090d16] font-display text-[10px] font-bold shrink-0">👑 NG11</span>`
+                    : isFocused ? `<span class="text-[10px] font-bold text-[#00e5ff] shrink-0">Ctrl+V</span>` : ''
+                  }
+                </div>
+
+                <!-- Badges Principal + Variadas + Função -->
+                <div class="flex items-center gap-1 flex-wrap mt-1">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 font-display text-[11px] font-bold text-emerald-300">
+                    ★ ${p.primaryPos}
+                  </span>
+                  ${(p.secondaryPos || []).map(sec => `
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 font-display text-[11px] font-bold text-indigo-300">
+                      🔄 ${sec}
+                    </span>
+                  `).join('')}
+                  ${p.roleDetail ? `<span class="text-[10px] font-bold text-slate-400 ml-0.5">(${p.roleDetail})</span>` : ''}
+                </div>
+
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${(p.tags || []).filter(t => t !== 'New Gen 11').map(t => {
+                    const isChimera = t.toLowerCase().includes('quimera');
+                    return `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${isChimera ? 'bg-[#a855f7]/20 text-purple-300' : 'bg-slate-800 text-slate-300'}">${t}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Rodapé do Card -->
+            <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#1e293b]" onclick="event.stopPropagation()">
+              <div class="flex items-center gap-1 bg-[#090d16] border border-[#1e293b] rounded-lg px-2 py-1">
+                <span class="text-xs font-extrabold ${isNG11 ? 'text-amber-300' : 'text-[#00e5ff]'}">${state.currency}</span>
+                <input type="number" min="1" max="${isNG11 ? 999 : COMMON_VALUE_CAP}" value="${p.value}"
+                  onchange="quickUpdatePlayerValue('${p.id}', this.value)"
+                  class="w-12 bg-transparent font-display text-sm font-bold text-white focus:outline-none text-right" />
+                <span class="text-xs font-bold text-slate-400">M</span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="openPlayerModal('${p.id}')"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+                  Editar
+                </button>
+                <button onclick="deletePlayer('${p.id}')"
+                  class="px-2.5 py-1.5 rounded-lg bg-red-950/50 hover:bg-red-900/60 border border-red-500/20 text-xs font-bold text-red-300 transition">
+                  Excluir
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal Criar / Editar Jogador
+    function openPlayerModal(playerId = null) {
+      state.modalTempPhoto = '';
+      state.modalSelectedTags = new Set();
+      document.getElementById('pfId').value = '';
+      document.getElementById('pfPhotoUrl').value = '';
+
+      if (playerId) {
+        const p = getPlayerById(playerId);
+        if (!p) return;
+        document.getElementById('playerModalTitle').textContent = 'Editar Jogador';
+        document.getElementById('pfId').value = p.id;
+        document.getElementById('pfName').value = p.name;
+        document.getElementById('pfNumber').value = p.number || '';
+        document.getElementById('pfValue').value = p.value;
+        document.getElementById('pfRoleDetail').value = p.roleDetail || '';
+        document.getElementById('pfNewGen').checked = Boolean(p.isNewGen);
+        document.getElementById('pfColor').value = p.color || '#00e5ff';
+
+        const extra = [];
+        (p.tags || []).forEach(t => {
+          if (ALL_KNOWN_TAGS.includes(t)) state.modalSelectedTags.add(t);
+          else extra.push(t);
+        });
+        document.getElementById('pfExtraTags').value = extra.join(', ');
+
+        if (p.photo && p.photo.startsWith('data:')) {
+          state.modalTempPhoto = p.photo;
+        } else {
+          document.getElementById('pfPhotoUrl').value = p.photo || '';
+        }
+
+        document.querySelectorAll('input[name="pfPrimaryPos"]').forEach(r => {
+          r.checked = r.value === p.primaryPos;
+        });
+        document.querySelectorAll('input[name="pfSecondaryPos"]').forEach(cb => {
+          cb.checked = (p.secondaryPos || []).includes(cb.value);
+        });
+      } else {
+        document.getElementById('playerModalTitle').textContent = 'Novo Jogador';
+        document.getElementById('pfName').value = '';
+        document.getElementById('pfNumber').value = '';
+        document.getElementById('pfValue').value = 35;
+        document.getElementById('pfRoleDetail').value = 'CA';
+        document.getElementById('pfNewGen').checked = false;
+        document.getElementById('pfColor').value = '#00e5ff';
+        document.getElementById('pfExtraTags').value = '';
+
+        document.querySelectorAll('input[name="pfPrimaryPos"]').forEach(r => {
+          r.checked = r.value === 'FWD';
+        });
+        document.querySelectorAll('input[name="pfSecondaryPos"]').forEach(cb => {
+          cb.checked = false;
+        });
+      }
+
+      syncPrimaryAndSecondaryInputs();
+      onModalNewGenToggle();
+      renderModalTagChips();
+      updateModalAvatarPreview();
+      openModal('playerModal');
+    }
+
+    // Impede marcar a mesma posição como Principal e Variada simultaneamente
+    function syncPrimaryAndSecondaryInputs() {
+      const checkedRadio = document.querySelector('input[name="pfPrimaryPos"]:checked');
+      const prim = checkedRadio ? checkedRadio.value : 'FWD';
+
+      ['GK', 'DEF', 'MID', 'FWD'].forEach(cat => {
+        const wrap = document.getElementById(`secWrap_${cat}`);
+        const cb = wrap.querySelector('input[type="checkbox"]');
+        if (cat === prim) {
+          cb.checked = false;
+          cb.disabled = true;
+          wrap.classList.add('opacity-35', 'cursor-not-allowed');
+        } else {
+          cb.disabled = false;
+          wrap.classList.remove('opacity-35', 'cursor-not-allowed');
+        }
+      });
+    }
+
+    function onModalNewGenToggle() {
+      const isNG = document.getElementById('pfNewGen').checked;
+      const valInput = document.getElementById('pfValue');
+      valInput.max = isNG ? 999 : COMMON_VALUE_CAP;
+      if (isNG) {
+        state.modalSelectedTags.add('New Gen 11');
+      } else {
+        state.modalSelectedTags.delete('New Gen 11');
+        if (Number(valInput.value) > COMMON_VALUE_CAP) {
+          valInput.value = COMMON_VALUE_CAP;
+        }
+      }
+      renderModalTagChips();
+    }
+
+    function renderModalTagChips() {
+      document.getElementById('modalTagChips').innerHTML = TAG_GROUPS.map(g => `
+        <div>
+          <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">${g.title}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${g.tags.map(tag => {
+              const active = state.modalSelectedTags.has(tag);
+              return `
+                <button type="button" onclick="toggleModalTag('${tag}')"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                    active
+                      ? 'bg-[#00e5ff]/20 border-[#00e5ff] text-[#00e5ff]'
+                      : 'bg-[#111827] border-[#1e293b] text-slate-400 hover:border-slate-500'
+                  }">
+                  ${active ? '✓ ' : '+ '}${tag}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleModalTag(tag) {
+      if (state.modalSelectedTags.has(tag)) state.modalSelectedTags.delete(tag);
+      else state.modalSelectedTags.add(tag);
+
+      if (tag === 'New Gen 11') {
+        document.getElementById('pfNewGen').checked = state.modalSelectedTags.has('New Gen 11');
+        onModalNewGenToggle();
+        return;
+      }
+      renderModalTagChips();
+    }
+
+    function setModalAura(hex) {
+      document.getElementById('pfColor').value = hex;
+      updateModalAvatarPreview();
+    }
+
+    async function handleModalPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      state.modalTempPhoto = await compressImageFileToBase64(file);
+      document.getElementById('pfPhotoUrl').value = '';
+      updateModalAvatarPreview();
+    }
+
+    function clearModalPhoto() {
+      state.modalTempPhoto = '';
+      document.getElementById('pfPhotoUrl').value = '';
+      updateModalAvatarPreview();
+    }
+
+    function updateModalAvatarPreview() {
+      const name = document.getElementById('pfName').value;
+      const color = document.getElementById('pfColor').value || '#00e5ff';
+      const photo = state.modalTempPhoto || document.getElementById('pfPhotoUrl').value.trim();
+      const box = document.getElementById('pfAvatarPreview');
+      box.style.borderColor = color;
+      if (photo) {
+        box.innerHTML = `<img src="${photo}" class="w-full h-full object-cover" />`;
+      } else {
+        box.style.background = `${color}25`;
+        box.textContent = getInitials(name);
+      }
+    }
+
+    function savePlayerForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('pfId').value;
+      const name = document.getElementById('pfName').value.trim();
+      const numRaw = document.getElementById('pfNumber').value;
+      const number = numRaw ? Number(numRaw) : null;
+      const isNewGen = document.getElementById('pfNewGen').checked;
+      let value = Number(document.getElementById('pfValue').value) || 25;
+      const color = document.getElementById('pfColor').value || '#00e5ff';
+      const roleDetail = document.getElementById('pfRoleDetail').value.trim();
+
+      const checkedPrimary = document.querySelector('input[name="pfPrimaryPos"]:checked');
+      const primaryPos = checkedPrimary ? checkedPrimary.value : '';
+      const secondaryPos = Array.from(document.querySelectorAll('input[name="pfSecondaryPos"]:checked'))
+        .map(cb => cb.value)
+        .filter(v => v !== primaryPos);
+
+      if (!name || !primaryPos) {
+        showToast('Preencha o nome e selecione a Posição Principal.', 'error');
+        return;
+      }
+
+      if (!isNewGen && value > COMMON_VALUE_CAP) {
+        value = COMMON_VALUE_CAP;
+        showToast(`Salário ajustado ao teto comum de ¥${COMMON_VALUE_CAP}M.`, 'info');
+      }
+
+      const extraTags = document.getElementById('pfExtraTags').value.split(',').map(s => s.trim()).filter(Boolean);
+      const tags = Array.from(new Set([...state.modalSelectedTags, ...extraTags]));
+      const photo = state.modalTempPhoto || document.getElementById('pfPhotoUrl').value.trim();
+
+      if (id) {
+        const idx = state.players.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          state.players[idx] = normalizePlayer({
+            ...state.players[idx],
+            name,
+            number,
+            value,
+            isNewGen,
+            primaryPos,
+            secondaryPos,
+            roleDetail,
+            color,
+            tags,
+            photo,
+          });
+          // Verifica se o jogador editado perdeu alguma posição em que estava escalado
+          sanitizeLineupPositions(false);
+          showToast(`${name} atualizado!`, 'success');
+        }
+      } else {
+        state.players.unshift(normalizePlayer({
+          id: 'rpg_' + Date.now(),
+          name,
+          number,
+          value,
+          isNewGen,
+          primaryPos,
+          secondaryPos,
+          roleDetail,
+          color,
+          tags,
+          photo,
+        }));
+        showToast(`${name} adicionado ao elenco!`, 'success');
+      }
+
+      saveAllState();
+      closeModal('playerModal');
+      renderRosterView();
+      renderBuilderView();
+    }
+
+    function deletePlayer(playerId) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      openConfirmModal('Excluir Jogador', `Remover "${p.name}" do elenco?`, () => {
+        state.players = state.players.filter(x => x.id !== playerId);
+        Object.keys(state.lineup).forEach(k => {
+          if (state.lineup[k] === playerId) delete state.lineup[k];
+        });
+        saveAllState();
+        renderRosterView();
+        renderBuilderView();
+        showToast(`${p.name} removido.`, 'info');
+      });
+    }
+
+    function exportRosterJson() {
+      const blob = new Blob([JSON.stringify(state.players, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'elenco-leilao-liga-neo.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!', 'success');
+    }
+
+    function importRosterJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          state.players = parsed.map(p => normalizePlayer(p));
+          sanitizeLineupPositions(false);
+          saveAllState();
+          renderRosterView();
+          renderBuilderView();
+          showToast(`${state.players.length} jogadores importados!`, 'success');
+        } catch {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetRoster() {
+      openConfirmModal('Restaurar Elenco Base (51)', 'Restaurar os 51 jogadores originais com posições principais/variadas e salários balanceados?', () => {
+        state.players = structuredClone(INITIAL_ROSTER_DATA).map(p => normalizePlayer(p));
+        sanitizeLineupPositions(false);
+        saveAllState();
+        renderRosterView();
+        renderBuilderView();
+        showToast('Elenco base restaurado!', 'success');
+      });
+    }
+
+    // =========================================================================
+    // 12. UTILITÁRIOS DE NAVEGAÇÃO E UI
+    // =========================================================================
+    function getPlayerById(id) {
+      return state.players.find(p => p.id === id) || null;
+    }
+
+    function getInitials(name) {
+      if (!name) return '?';
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const vB = document.getElementById('viewBuilder');
+      const vR = document.getElementById('viewRoster');
+      const bB = document.getElementById('tabBtnBuilder');
+      const bR = document.getElementById('tabBtnRoster');
+
+      if (tab === 'builder') {
+        vB.classList.remove('hidden');
+        vR.classList.add('hidden');
+        bB.className = 'flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-[#00e5ff] text-[#090d16] shadow-md shadow-cyan-500/20';
+        bR.className = 'flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800';
+        renderBuilderView();
+      } else {
+        vB.classList.add('hidden');
+        vR.classList.remove('hidden');
+        bR.className = 'flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-[#00e5ff] text-[#090d16] shadow-md shadow-cyan-500/20';
+        bB.className = 'flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800';
+        renderRosterView();
+      }
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = cb;
+      openModal('confirmModal');
+    }
+    document.getElementById('confirmBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+      closeModal('confirmModal');
+    });
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-[#10b981]/60 text-emerald-200',
+        error: 'bg-red-950/95 border-red-500/60 text-red-200',
+        info: 'bg-slate-900/95 border-[#00e5ff]/50 text-cyan-200',
+      };
+      el.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    // Inicialização Assíncrona
+    (async function bootApp() {
+      await loadInitialState();
+      renderBuilderView();
+    })();
+  </script>
+</body>
+</html>
